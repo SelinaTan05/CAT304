@@ -1,6 +1,6 @@
 # ClassGuard · evidence for chapters 3–6
 
-The diagrams describe the revision 2 split prototype (balanced acoustic screening; optional local semantic gate). The proposed Pi is represented by a second local process. The single-process laptop fallback remains outside this design. Figure sources below are editable Mermaid. The figures folder contains rendered copies.
+The diagrams describe the Phase 3 split prototype (balanced acoustic screening; optional local semantic gate). The proposed Pi is represented by a second local process. The single-process laptop fallback remains outside this design. Figure sources below are editable Mermaid. The figures folder contains rendered copies.
 
 ## Chapter 3 · Requirements and analysis
 
@@ -61,21 +61,21 @@ sequenceDiagram
   participant P as PostgreSQL
   participant D as Dashboard
   Note over E: Optional bounded local ASR, discard ordinary text
-  E->>M: Candidate audio and event ID
+  E->>M: Candidate audio, slice and event ID
   M->>V: Short PCM and scores
   V->>V: Verify and apply priority
-  alt Accepted
+  alt Accepted and not duplicate
     V->>M: Request event context
     M->>E: Request
     E->>M: Frozen context
     M->>V: Evidence
-    V->>V: Check length, time and suffix
+    V->>V: Check length, time and exact slice
     V->>P: Commit ID, ciphertext and audit
     P-->>V: New row
     V-->>D: WebSocket refresh
     D->>V: Authenticated notes request
     V-->>D: Current records
-  else Rejected or abstained
+  else Rejected, duplicate or failed (failure health exposed)
     V->>V: Discard candidate
   end
   V-->>M: Done
@@ -158,7 +158,9 @@ flowchart LR
   W[listener.py] --> E[edge.py]
   E --> T[wire.py]
   T <--> V[verification_server.py]
-  V --> B[verify.py]
+  E --> I[inference.py]
+  V --> I
+  I --> B[verify.py]
   B --> N[notes and transcriber]
   B --> M[Historical Mizar comparator]
   V --> S[secure.py]
@@ -224,7 +226,7 @@ classDiagram
   Outbox --> Link : sends
   Processor --> Link : replies
   Processor --> Moment : constructs
-  Processor --> MizarVerifier : optional
+  Processor --> IsolatedInference : invokes
   Processor --> Store : persists
   Processor --> Feed : publishes
   class Screen {
@@ -252,8 +254,10 @@ classDiagram
     delete()
     purge()
   }
-  class MizarVerifier {
-    predict(moment)
+  class IsolatedInference {
+    warm()
+    call(args)
+    close()
   }
 ```
 

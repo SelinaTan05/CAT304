@@ -1,6 +1,19 @@
 """Local speech-to-text with faster-whisper. Audio stays in memory."""
 
 
+def require_model_directory(model):
+    """Validate the pinned, fully local operational model layout before startup."""
+    from pathlib import Path
+    if not model:
+        raise ValueError("Set a pre-provisioned local Whisper model directory")
+    root = Path(model)
+    required = ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt")
+    missing = [name for name in required if not (root/name).is_file()]
+    if missing:
+        raise ValueError("Local Whisper directory missing: " + ", ".join(missing))
+    return str(root.resolve())
+
+
 class Transcriber:
     def __init__(self, model="small", languages=("en",), threads=4, download=False):
         from faster_whisper import WhisperModel

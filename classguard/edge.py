@@ -1,6 +1,7 @@
 """Pi or laptop. No database, transcription or dashboard dependencies."""
 
 import argparse
+import json
 import os
 import queue
 import threading
@@ -191,19 +192,28 @@ def main():
     p.add_argument("--semantic-threads", type=int, default=int(os.getenv("CG_EDGE_ASR_THREADS", "2")), choices=(1,2,3,4), help="CPU threads for opt-in local speech screening")
     p.add_argument("--time-frame", action="store_true", help="print WAV trigger block start time")
     p.add_argument("--source-start", action="store_true", help="print first WAV block start epoch")
+    p.add_argument("--metrics", action="store_true", help="print bounded synthetic WAV metrics")
     args = p.parse_args()
+    if args.metrics and not args.wav:
+        p.error("--metrics requires a finite WAV")
     screen, out = Screen(args.threshold, args.context, profile=args.profile), Outbox()
     stop = threading.Event()
     speech_jobs = queue.Queue(maxsize=2)
     utterances = Utterances()
     health = dict(gaps=0, speech_skipped=0, speech_errors=0, speech_checked=0)
+    frame_times = deque(maxlen=1200)  # recent numeric timings only
     capture_at = 0.0
     speech_started = None
     semantic = None
     if args.semantic_model:
-        if not Path(args.semantic_model).is_dir():
-            p.error("--semantic-model requires pre-provisioned local files")
-        semantic = IsolatedInference(partial(speech_factory, args.semantic_model, args.semantic_threads))
+        from .transcriber import require_model_directory
+        try:
+            model = require_model_directory(args.semantic_model)
+        except ValueError as exc:
+            p.error(str(exc))
+        if not 1 <= args.semantic_threads <= 4:
+            p.error("CG_EDGE_ASR_THREADS must be 1..4")
+        semantic = IsolatedInference(partial(speech_factory, model, args.semantic_threads))
         semantic.warm()  # fail visibly before capture
 
     def speech_worker():
@@ -279,7 +289,10 @@ def main():
         else:
             stream = microphone(int(args.mic) if args.mic.isdigit() else args.mic, stop)
         for raw in stream:
+            frame_start = time.perf_counter()
             result = screen.feed(raw)
+            if args.metrics:
+                frame_times.append((time.perf_counter()-frame_start)*1000)
             if raw is None:
                 health["gaps"] += 1
             else:
@@ -302,6 +315,11 @@ def main():
                 speech_jobs.join()
             while out.tick(link):
                 time.sleep(0.05)
+            if args.metrics:
+                print("metrics="+json.dumps(dict(health, offered=out.offered, dropped=out.dropped,
+                      frame_samples=len(frame_times),
+                      frame_ms={k: float(np.percentile(frame_times,q)) for k,q in
+                                (("p50",50),("p95",95),("max",100))} if frame_times else {})), flush=True)
             print(f"candidates={out.offered} dropped={out.dropped}", flush=True)
             if out.dropped or health["speech_errors"] or health["speech_skipped"]:
                 raise SystemExit(2)

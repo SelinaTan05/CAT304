@@ -38,3 +38,7 @@ Phase 2 was verified on remote `selina` at 5639b4203480e545aa3454d5e9aaccb41758b
 ## Phase 3 implementation
 
 Targeted hardening, not model replacement: exact semantic evidence slices, bounded contextual snapshots, cross-path deduplication, distinguish candidate/verification/storage times, isolated restartable model calls, PostgreSQL query deadlines, explicit deployment modes and fixed-cadence WAV replay. See phase-specific evaluation artifacts and acceptance checklist. Physical hardware unavailable; no real classroom recordings used.
+
+Phase 3 measured evidence: 24 unseen synthetic final clips (12 positive): 70% precision, 58.3% recall and 63.6% F1. Additional 238.36 seconds repeated normal stream in serial evaluation, no candidates. Retrospective ESC-50 counts reproduced. Four actual browser runs ranged 9.925–10.933 s, one under target; an additional contended run took 14.160 s. No physical or classroom validation. Exact metrics, scripts and failed cases in TESTING.md and evaluation/phase3-*.json. Six affected report diagrams re-rendered.
+
+Live 45-second normal stream: 90 frames, eight speech jobs, no candidates, gaps or dropped/skipped/error work; subsequent threat passed. Fallback browser exact evidence round trip passed.

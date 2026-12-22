@@ -396,5 +396,239 @@
       "verified_categories": [],
       "failures": []
     }
-  ]
+  ],
+  "by_category": {
+    "ambiguous_help": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "abstentions": 0,
+      "negative_seconds": 9.7875625,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    },
+    "distress": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    },
+    "excitement": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "abstentions": 0,
+      "negative_seconds": 10.566,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    },
+    "lesson": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "abstentions": 0,
+      "negative_seconds": 11.5131875,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    },
+    "medical": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    },
+    "paraphrase": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": 0.0,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    },
+    "story": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "abstentions": 0,
+      "negative_seconds": 10.614125,
+      "false_events": 1,
+      "false_alarms_per_hour": 339.17068
+    },
+    "threat": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.5,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.66667,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    }
+  },
+  "by_condition": {
+    "clean": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.75,
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "abstentions": 0,
+      "negative_seconds": 22.79,
+      "false_events": 1,
+      "false_alarms_per_hour": 157.96402
+    },
+    "overlap_noise_fast": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          4,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.5,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.66667,
+      "abstentions": 0,
+      "negative_seconds": 19.690875,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    }
+  },
+  "verification_given_candidate": {
+    "candidate_count": 6,
+    "accepted": 6,
+    "failure_count": 0
+  },
+  "failure_categories": {
+    "missed_by_direct": 3,
+    "missed_at_gate_despite_direct_positive": 0,
+    "false_alert_clips": 1
+  }
 }

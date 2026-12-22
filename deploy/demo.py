@@ -77,6 +77,7 @@ def main():
         help="test the chosen local model without assuming a positive verdict",
     )
     parser.add_argument("--server-python", default=sys.executable)
+    parser.add_argument("--sustained-seconds", type=int, default=0, help="Additional continuous normal synthetic replay (check only)")
     parser.add_argument("--semantic-threads", type=int, choices=(1,2,3,4), default=2)
     parser.add_argument("--semantic-model", type=Path,
                         help="Opt-in operational synthetic speech demo; path to local edge model. Set CLASSGUARD_WHISPER for server model.")
@@ -85,6 +86,8 @@ def main():
         parser.error("Use --probe-verifier with --check only")
     if args.semantic_model and (args.probe_verifier or args.realtime):
         parser.error("Use --semantic-model separately from historical model probes and impulse timing")
+    if args.sustained_seconds and (not args.check or not args.semantic_model or not 10 <= args.sustained_seconds <= 120):
+        parser.error("--sustained-seconds 10..120 requires --check and --semantic-model")
     mode = "local" if args.semantic_model else args.probe_verifier or "rules"
     if not Path("dashboard/dist/index.html").exists():
         raise SystemExit("Run npm --prefix dashboard run build")
@@ -214,15 +217,21 @@ def main():
             if args.semantic_model:
                 from evaluation.revision2 import generated
                 phrase = {"lesson": "Please open your books to page ten.",
-                          "threat": "I will hurt you if you tell anyone."}[kind]
-                wav.write_bytes(to_wav(generated(phrase, "slt", 12, 0.)))
+                          "threat": "I will hurt you if you tell anyone.",
+                          "sustained": "Please compare your answer with the example."}[kind]
+                raw = generated(phrase, "slt", 12, 0.)
+                if kind == "sustained":
+                    target = args.sustained_seconds*32000
+                    raw = (raw * (target//len(raw)+1))[:target]
+                    result["sustained_negative_seconds"] = len(raw)/32000
+                wav.write_bytes(to_wav(raw))
             else:
                 wav.write_bytes(fixture(kind))
             before = time.perf_counter()
             options = ["--time-frame"] if args.realtime and kind == "impulse" else ["--fast"]
             if args.semantic_model:
                 # Do not accelerate live speech capture past the worker's wall clock.
-                options = ["--source-start", "--profile", "balanced", "--semantic-model", str(args.semantic_model.resolve()), "--semantic-threads", str(args.semantic_threads)]
+                options = ["--source-start", "--metrics", "--profile", "balanced", "--semantic-model", str(args.semantic_model.resolve()), "--semantic-threads", str(args.semantic_threads)]
             else:
                 options.extend(["--profile", "legacy"])
             run = sp.run(
@@ -231,7 +240,7 @@ def main():
                 text=True,
                 stdout=sp.PIPE,
                 check=True,
-                timeout=85,
+                timeout=max(85, args.sustained_seconds+60),
             )
             lines = run.stdout.splitlines()
             if len(lines) > 1 and args.realtime and args.check:
@@ -252,11 +261,13 @@ def main():
                 if page:
                     page.get_by_text("Open note").wait_for()
                     result["speech_onset_to_browser_ms"] = round(page.evaluate("window.alertAt") - onset*1000, 3)
+            metrics_line = next((line.split("=",1)[1] for line in lines if line.startswith("metrics=")), None)
             result["runs"].append(
                 {
                     "fixture": kind,
                     "edge": lines[-1],
                     "process_ms": round((time.perf_counter() - before) * 1000, 2),
+                    **({"edge_metrics": json.loads(metrics_line)} if metrics_line else {}),
                 }
             )
             return lines[-1]
@@ -266,6 +277,9 @@ def main():
             result["edge_asr_threads"] = args.semantic_threads
             assert send("lesson") == "candidates=0 dropped=0"
             assert not state()["notes"]
+            if args.sustained_seconds:
+                assert send("sustained") == "candidates=0 dropped=0"
+                assert not state()["notes"]
             assert send("threat") == "candidates=1 dropped=0"
             data = state()
             assert len(data["notes"]) == 1

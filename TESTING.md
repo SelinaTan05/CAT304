@@ -1,10 +1,41 @@
 # Phase 3 · system hardening (22 December 2026)
 
-Preserved all Revision 2 evidence below. Current test suite in isolated Python 3.12 x86-64: **83 passed** (70 prior + 13 new or extended checks), one Starlette deprecation warning. Actual local PostgreSQL integration, exact candidate-slice and context-request validation, cross-path duplicate rejection and severity escalation, native-process stall/crash/restart and startup failure, fixed-cadence WAV, query timeout and next transaction. Dashboard lint and production build passed. Machine-readable summary follows in evaluation/phase3-tests.json.
+Preserved all Revision 2 evidence below. Current test suite in isolated Python 3.12 x86-64: **85 passed** (70 prior + 15 new or extended checks), one Starlette deprecation warning. Actual local PostgreSQL integration, exact candidate-slice and context-request validation, cross-path duplicate rejection and severity escalation, native-process stall/crash/restart and startup failure, fixed-cadence WAV, query timeout and next transaction. Dashboard lint and production build passed. Machine-readable summary follows in evaluation/phase3-tests.json.
 
 The [development challenge](evaluation/phase3-development.json) uses 16 new generated clips (eight positive/eight negative) including indirect threat, quotation and ordinary lesson phrases, with clean and combined overlapping speech/added white noise/1.15x speed across two synthetic voices. Acoustic gate 0/8 positive recall; direct verifier, combined gate and stage-composed end-to-end all TN=7, FP=1, FN=3, TP=5, precision 83.3%, recall 62.5%, F1 71.4%. No model exceptions. A story containing the literal phrase caused a false alarm; indirect threats and some noisy speech were missed. Negative exposure only 42.48 s: no classroom false-alarm inference. No final-set tuning.
 
 The [concurrent actual browser replay](evaluation/phase3-operational-concurrent.json) exercised real local Small ASR, MQTT/TLS, PostgreSQL, browser login, review, deletion and broker restart. One candidate from generated threat, zero from ordinary lesson, no dropped candidates; 14.160 s onset-to-browser, 14.149 s to WebSocket, 3.646 s edge ASR and 6.942 s verification, 5.45 ms candidate transfer/retry, 26.29 ms context exchange, 12.83 ms database store. The clip was 4.5 seconds (source only had one second of leading silence); the exact-slice unit test exercises eight seconds of additional context. Capture ended during verification, correctly marked degraded on finite input, not a healthy live stream. Parallel challenge work was active. Browser system binary was missing; a previously cached local Chromium package was used. The absolute playback clock corrects prior additive per-frame waiting, so old timings are historical reference rather than paired improvement.
+
+## Frozen held-out challenge and retrospective acoustic regression
+
+| Experiment | TN | FP | FN | TP | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Phase 2 synthetic final (different, easier 16 clips) | 8 | 0 | 0 | 8 | 100% | 100% | 100% |
+| Phase 3 development, both paths | 7 | 1 | 3 | 5 | 83.3% | 62.5% | 71.4% |
+| Phase 3 final, acoustic gate (speech cases) | 12 | 0 | 12 | 0 | undefined | 0% | 0% |
+| Phase 3 final, direct verifier on generated clip | 9 | 3 | 4 | 8 | 72.7% | 66.7% | 69.6% |
+| Phase 3 final, combined gate / candidate verification | 9 | 3 | 5 | 7 | 70.0% | 58.3% | 63.6% |
+
+The [final challenge](evaluation/phase3-final.json) has six positive and six negative scenarios with two generated conditions each, disjoint wording and voices from development. Not an apples-to-apples degradation from Phase 2: the new challenge intentionally includes difficult indirect threats, quoted speech and medical lessons. Misses: noisy fast overlapping direct threat (gate loss despite direct verifier detection); indirect threat and bullying paraphrase in both conditions (direct verifier also missed). False positives: quoted threat (clean), medical lesson (both). All 10 selected candidates were accepted; there was no inference exception, but the same ASR/rule semantics did not remove the three false alarms. No threshold or phrase tuning against this final set. Condition and per-category metrics and failure groups are in the JSON.
+
+Final negative clip exposure 64.021 seconds; 3 alerts. An additional **238.36 seconds** uninterrupted stage-composed repeated normal speech (40 windows, no candidates or errors) gives a total 302.381 negative seconds and 35.72 raw candidate false alerts/hour on this constructed exposure. This extrapolated rate is unstable and not a classroom false-alarm estimate. Stage-composed CPU Small (serial, x86-64 shared host): acoustic frame p50/p95/max 5.106/14.201/37.930 ms; edge ASR 2613.528/3703.367/5272.862 ms; direct verifier 2685.071/3487.523/3642.439 ms; accepted candidate verifier 2312.913/3193.179/3375.973 ms. Process peak RSS 862,480 KiB; 970.89 CPU-seconds over 277.40 wall seconds. Serial evaluation is not queue throughput or Pi performance.
+
+[ESC-50 rerun](evaluation/phase3-acoustic.json) used the same six-category proxy, 48 clips per fold (8 positive glass breaking, 40 negative). No new independent acoustic holdout. Fold 4 original gate 4/8 TP, 4/40 FP; balanced gate 6/8 TP, 4/40 FP. Legacy end-to-end TN=39 FP=1 FN=7 TP=1; balanced TN=39 FP=1 FN=2 TP=6 (recall 75%, precision 85.7%, F1 80%). These exactly reproduce Phase 2 binary outcome counts. Fold 5 legacy E2E 0/8 vs balanced 7/8, one FP each. The study labels only breakage as positive, not all distress categories.
+
+## Repeatable operational latency (actual browser, pinned Small CPU int8)
+
+[Benchmark data](evaluation/phase3-benchmark.json): two fresh split-service repetitions per edge thread setting, server four threads, no parallel speech evaluation. Same synthetic lesson/threat as Phase 2; Phase 3 corrects pacing. Shared x86-64 execution environment; small samples, not a statistically stable p95 or laptop guarantee.
+
+| Edge threads | Browser run 1 / 2 (s) | p50 (s) | p95 (s) | Max (s) | Edge ASR p50 (s) | Verify p50 (s) |
+|---|---|---:|---:|---:|---:|---:|
+| 4 | 9.925 / 10.339 | 10.132 | 10.318 | 10.339 | 3.380 | 3.179 |
+| 2 | 10.933 / 10.208 | 10.571 | 10.897 | 10.933 | 3.562 | 3.406 |
+
+Four-thread case p50 edge queue 0.709 ms, candidate transfer/retry 9.131 ms, server queue 0.167 ms, context 19.016 ms, store 11.620 ms. No dropped candidates, model failures or benchmark errors in these four runs. Browser p50 closely tracks WebSocket 10.111 / 10.552 s. Four-thread CPU totals including setup 53.13 and 53.42 CPU-seconds; two-thread 40.64 and 36.32. Cumulative child maximum RSS ~762,000 KiB, **not** aggregate simultaneous edge+server memory. ASR twice, utterance endpoint and capture dominate; reducing MQTT or DB work is unlikely to recover seconds. Four threads modestly faster here; keep two default on Pi until actual hardware testing. Prior 15.870 and 8.823 s remain historical. One of four fresh runs under ten seconds; target not consistently reached. Concurrent run was 14.16 s and excluded from the fresh-run summary. Reject replacing Small with lower-accuracy Tiny or skipping independent verification merely to meet latency. Explore authorized development cases, earlier reliable segmentation and optimized inference on actual laptop before changing settings.
+
+[Actual sustained-input check](evaluation/phase3-sustained.json): 45.0 continuous seconds of repeated generated normal speech paced as real capture, 90 acoustic frames, 8 speech ASR jobs, zero capture gaps/skipped jobs/errors/candidates/dropped work. Acoustic frame p50/p95/max 6.740/30.163/54.789 ms. A subsequent generated threat delivered one accepted note with zero drops (10.631 s onset-to-WebSocket; this check did not request Chromium); evidence and deletion succeeded. This is additional live software stress, not a device endurance or real classroom test. Reproduce with `python -m deploy.demo --check --semantic-model "$CLASSGUARD_WHISPER" --semantic-threads 4 --sustained-seconds 45 --result /tmp/sustained.json`.
+
+[Fallback](evaluation/phase3-fallback.json): broker recovery, exact WAV round trip, staff review and deletion passed; candidate-created-to-browser 159.41 ms under accelerated historical rules fixture. This is **not** an AI or onset-latency result.
 
 Reproduce:
 ```sh

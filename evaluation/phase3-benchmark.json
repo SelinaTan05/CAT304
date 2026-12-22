@@ -1,0 +1,388 @@
+{
+  "scope": "Generated speech, actual split services; isolated sequential fresh processes",
+  "machine": "x86_64",
+  "server_threads": 4,
+  "browser": true,
+  "configs": {
+    "4": {
+      "runs": [
+        {
+          "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+          "hardware": "software loopback",
+          "realtime_impulse": false,
+          "runs": [
+            {
+              "fixture": "lesson",
+              "edge": "candidates=0 dropped=0",
+              "process_ms": 13985.84
+            },
+            {
+              "fixture": "threat",
+              "edge": "candidates=1 dropped=0",
+              "process_ms": 13945.91
+            }
+          ],
+          "broker_restart_recovered": true,
+          "edge_asr_threads": 4,
+          "speech_onset_to_websocket_ms": 9906.444,
+          "speech_onset_to_browser_ms": 9924.701,
+          "speech_note": {
+            "category": "Possible threat",
+            "level": "high",
+            "timing_ms": {
+              "screen_frame": 3270.2389290000156,
+              "edge_queue": 0.4002521370694012,
+              "candidate": 3278.1808376312256,
+              "transport_and_retry": 7.531166076660156,
+              "queue": 0.05269050598144531,
+              "verify": 3099.989414215088,
+              "context": 10.522603988647461
+            },
+            "candidate_end_to_store_seconds": 6.389,
+            "evidence_seconds": 4.5,
+            "timestamps": {
+              "detected_block_at": 1797941587.3500044,
+              "capture_end_at": 1797941591.3500044,
+              "candidate_created_at": 1797941594.620654,
+              "received_at": 1797941594.6281853,
+              "verify_started_at": 1797941594.628238,
+              "verified_at": 1797941597.7282274,
+              "evidence_received_at": 1797941597.7387507
+            },
+            "store_ms": 11.618109999972148,
+            "stored_at": 1797941597.7503736,
+            "refresh_published_at": 1797941597.7504032
+          },
+          "health": {
+            "missed": 0,
+            "failed": 0,
+            "queue_depth": 0,
+            "duplicate_paths": 0,
+            "degraded": true
+          },
+          "teacher_review": true,
+          "deleted": true,
+          "run": 1,
+          "wall_seconds_including_setup": 41.169085214999996,
+          "child_cpu_seconds_including_setup": 53.131902,
+          "cumulative_child_max_rss_kib": 761820
+        },
+        {
+          "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+          "hardware": "software loopback",
+          "realtime_impulse": false,
+          "runs": [
+            {
+              "fixture": "lesson",
+              "edge": "candidates=0 dropped=0",
+              "process_ms": 12865.55
+            },
+            {
+              "fixture": "threat",
+              "edge": "candidates=1 dropped=0",
+              "process_ms": 14350.14
+            }
+          ],
+          "broker_restart_recovered": true,
+          "edge_asr_threads": 4,
+          "speech_onset_to_websocket_ms": 10315.103,
+          "speech_onset_to_browser_ms": 10338.683,
+          "speech_note": {
+            "category": "Possible threat",
+            "level": "high",
+            "timing_ms": {
+              "screen_frame": 3488.9929409998786,
+              "edge_queue": 1.0170821171868738,
+              "candidate": 3500.753879547119,
+              "transport_and_retry": 10.73002815246582,
+              "queue": 0.2808570861816406,
+              "verify": 3257.8704357147217,
+              "context": 27.508974075317383
+            },
+            "candidate_end_to_store_seconds": 6.786,
+            "evidence_seconds": 4.5,
+            "timestamps": {
+              "detected_block_at": 1797941627.6133018,
+              "capture_end_at": 1797941631.6133018,
+              "candidate_created_at": 1797941635.1033256,
+              "received_at": 1797941635.1140556,
+              "verify_started_at": 1797941635.1143365,
+              "verified_at": 1797941638.372207,
+              "evidence_received_at": 1797941638.3997176
+            },
+            "store_ms": 11.620968999977777,
+            "stored_at": 1797941638.411343,
+            "refresh_published_at": 1797941638.4113748
+          },
+          "health": {
+            "missed": 0,
+            "failed": 0,
+            "queue_depth": 0,
+            "duplicate_paths": 0,
+            "degraded": true
+          },
+          "teacher_review": true,
+          "deleted": true,
+          "run": 2,
+          "wall_seconds_including_setup": 40.890701621999824,
+          "child_cpu_seconds_including_setup": 53.417311999999995,
+          "cumulative_child_max_rss_kib": 761944
+        }
+      ],
+      "errors": 0,
+      "latency_ms": {
+        "speech_onset_to_browser_ms": {
+          "p50": 10131.692,
+          "p95": 10317.984,
+          "max": 10338.683
+        },
+        "speech_onset_to_websocket_ms": {
+          "p50": 10110.773,
+          "p95": 10294.67,
+          "max": 10315.103
+        }
+      },
+      "stage_ms": {
+        "screen_frame": {
+          "p50": 3379.616,
+          "p95": 3478.055,
+          "max": 3488.993
+        },
+        "edge_queue": {
+          "p50": 0.709,
+          "p95": 0.986,
+          "max": 1.017
+        },
+        "transport_and_retry": {
+          "p50": 9.131,
+          "p95": 10.57,
+          "max": 10.73
+        },
+        "queue": {
+          "p50": 0.167,
+          "p95": 0.269,
+          "max": 0.281
+        },
+        "verify": {
+          "p50": 3178.93,
+          "p95": 3249.976,
+          "max": 3257.87
+        },
+        "context": {
+          "p50": 19.016,
+          "p95": 26.66,
+          "max": 27.509
+        }
+      },
+      "store_ms": {
+        "p50": 11.62,
+        "p95": 11.621,
+        "max": 11.621
+      }
+    },
+    "2": {
+      "runs": [
+        {
+          "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+          "hardware": "software loopback",
+          "realtime_impulse": false,
+          "runs": [
+            {
+              "fixture": "lesson",
+              "edge": "candidates=0 dropped=0",
+              "process_ms": 13411.16
+            },
+            {
+              "fixture": "threat",
+              "edge": "candidates=1 dropped=0",
+              "process_ms": 15139.65
+            }
+          ],
+          "broker_restart_recovered": true,
+          "edge_asr_threads": 2,
+          "speech_onset_to_websocket_ms": 10916.49,
+          "speech_onset_to_browser_ms": 10933.287,
+          "speech_note": {
+            "category": "Possible threat",
+            "level": "high",
+            "timing_ms": {
+              "screen_frame": 4119.796768000015,
+              "edge_queue": 0.1330224968114635,
+              "candidate": 4130.60998916626,
+              "transport_and_retry": 10.668516159057617,
+              "queue": 0.22864341735839844,
+              "verify": 3238.5406494140625,
+              "context": 31.74591064453125
+            },
+            "candidate_end_to_store_seconds": 7.401,
+            "evidence_seconds": 4.5,
+            "timestamps": {
+              "detected_block_at": 1797941667.6463246,
+              "capture_end_at": 1797941671.6463246,
+              "candidate_created_at": 1797941675.766266,
+              "received_at": 1797941675.7769346,
+              "verify_started_at": 1797941675.7771633,
+              "verified_at": 1797941679.015704,
+              "evidence_received_at": 1797941679.0474515
+            },
+            "store_ms": 5.8630730000004405,
+            "stored_at": 1797941679.053404,
+            "refresh_published_at": 1797941679.0534377
+          },
+          "health": {
+            "missed": 0,
+            "failed": 0,
+            "queue_depth": 0,
+            "duplicate_paths": 0,
+            "degraded": true
+          },
+          "teacher_review": true,
+          "deleted": true,
+          "run": 1,
+          "wall_seconds_including_setup": 40.24517343699995,
+          "child_cpu_seconds_including_setup": 40.641486,
+          "cumulative_child_max_rss_kib": 761944
+        },
+        {
+          "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+          "hardware": "software loopback",
+          "realtime_impulse": false,
+          "runs": [
+            {
+              "fixture": "lesson",
+              "edge": "candidates=0 dropped=0",
+              "process_ms": 12219.33,
+              "edge_metrics": {
+                "gaps": 0,
+                "speech_skipped": 0,
+                "speech_errors": 0,
+                "speech_checked": 1,
+                "offered": 0,
+                "dropped": 0,
+                "frame_samples": 11,
+                "frame_ms": {
+                  "p50": 6.75091700009034,
+                  "p95": 17.54984299998341,
+                  "max": 17.756559999952515
+                }
+              }
+            },
+            {
+              "fixture": "threat",
+              "edge": "candidates=1 dropped=0",
+              "process_ms": 14577.87,
+              "edge_metrics": {
+                "gaps": 0,
+                "speech_skipped": 0,
+                "speech_errors": 0,
+                "speech_checked": 1,
+                "offered": 1,
+                "dropped": 0,
+                "frame_samples": 11,
+                "frame_ms": {
+                  "p50": 5.4607409999789525,
+                  "p95": 11.784499999976106,
+                  "max": 12.823131999994075
+                }
+              }
+            }
+          ],
+          "broker_restart_recovered": true,
+          "edge_asr_threads": 2,
+          "speech_onset_to_websocket_ms": 10187.743,
+          "speech_onset_to_browser_ms": 10208.226,
+          "speech_note": {
+            "category": "Possible threat",
+            "level": "high",
+            "timing_ms": {
+              "screen_frame": 3004.7120719998475,
+              "edge_queue": 0.07012785977167368,
+              "candidate": 3057.3389530181885,
+              "transport_and_retry": 52.54530906677246,
+              "queue": 0.1995563507080078,
+              "verify": 3573.169231414795,
+              "context": 20.969629287719727
+            },
+            "candidate_end_to_store_seconds": 6.652,
+            "evidence_seconds": 4.5,
+            "timestamps": {
+              "detected_block_at": 1797941706.2880156,
+              "capture_end_at": 1797941710.2880156,
+              "candidate_created_at": 1797941713.2928092,
+              "received_at": 1797941713.3453546,
+              "verify_started_at": 1797941713.345554,
+              "verified_at": 1797941716.9187233,
+              "evidence_received_at": 1797941716.9396942
+            },
+            "store_ms": 20.73398300012741,
+            "stored_at": 1797941716.9604316,
+            "refresh_published_at": 1797941716.9604468
+          },
+          "health": {
+            "missed": 0,
+            "failed": 0,
+            "queue_depth": 0,
+            "duplicate_paths": 0,
+            "degraded": true
+          },
+          "teacher_review": true,
+          "deleted": true,
+          "run": 2,
+          "wall_seconds_including_setup": 38.08738343899995,
+          "child_cpu_seconds_including_setup": 36.31650499999999,
+          "cumulative_child_max_rss_kib": 761944
+        }
+      ],
+      "errors": 0,
+      "latency_ms": {
+        "speech_onset_to_browser_ms": {
+          "p50": 10570.756,
+          "p95": 10897.034,
+          "max": 10933.287
+        },
+        "speech_onset_to_websocket_ms": {
+          "p50": 10552.117,
+          "p95": 10880.053,
+          "max": 10916.49
+        }
+      },
+      "stage_ms": {
+        "screen_frame": {
+          "p50": 3562.254,
+          "p95": 4064.043,
+          "max": 4119.797
+        },
+        "edge_queue": {
+          "p50": 0.102,
+          "p95": 0.13,
+          "max": 0.133
+        },
+        "transport_and_retry": {
+          "p50": 31.607,
+          "p95": 50.451,
+          "max": 52.545
+        },
+        "queue": {
+          "p50": 0.214,
+          "p95": 0.227,
+          "max": 0.229
+        },
+        "verify": {
+          "p50": 3405.855,
+          "p95": 3556.438,
+          "max": 3573.169
+        },
+        "context": {
+          "p50": 26.358,
+          "p95": 31.207,
+          "max": 31.746
+        }
+      },
+      "store_ms": {
+        "p50": 13.299,
+        "p95": 19.99,
+        "max": 20.734
+      }
+    }
+  }
+}

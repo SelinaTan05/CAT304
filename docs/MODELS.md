@@ -28,7 +28,7 @@ Keep final synthetic phrases and voice fixed after selecting model with the deve
 
 Keep the pinned Whisper Small model; no new operational model introduced. A process-isolated inference deadline prevents a stuck native model from indefinitely blocking the queue. A restart must warm a local model before accepting work. Acoustic-only remains a lower-resource deployment, not a semantic-equivalent alternative. Whisper Tiny is an experimental Pi option pending physical testing; Phase 2 dev data did not justify replacing Small.
 
-The phase3 evaluation freezes new development/final phrases, distinct synthetic voices, clean/overlap-noise-tempo conditions and negative exposure. See TESTING.md and evaluation/phase3*.json; phrase/context rules are inherently limited and cannot understand indirect intimidation or quotation reliably.
+The phase3 evaluation freezes new development/final phrases, distinct synthetic voices, clean/overlap-noise-tempo conditions and negative exposure. The final challenge obtained 7/12 positive detections and 3/12 false positives (F1 63.6%); direct verifier missed four of those five positive misses. Four-thread laptop replay was modestly faster than two threads, but neither meets the target consistently. See TESTING.md and evaluation/phase3*.json; phrase/context rules are inherently limited and cannot understand indirect intimidation or quotation reliably.
 
 ## Historical Mizar investigation (retained for reproducibility)
 

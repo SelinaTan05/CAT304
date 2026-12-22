@@ -74,7 +74,7 @@ function Workspace({ user, logout }) {
   const [page, setPage] = useState("notes");
   const [permission, setPermission] = useState(() => "Notification" in window && Notification.permission);
   const { notes, online, loadError, level, status, heard, alertId, setAlertId } = useFeed(legacy);
-  const listening = online && status?.listening && status?.broker !== false;
+  const listening = online && !loadError && status?.listening && status?.broker !== false;
   const alert = notes.find(note => note.id === alertId);
   function select(id) {
     setSelectedId(id);
@@ -115,7 +115,7 @@ function Workspace({ user, logout }) {
     <header className="topbar">
       <Brand />
       <span className="workspace-label">{legacy ? "Laptop simulation" : `${admin ? "Administrator" : "Teacher"} · ${user.username}`}</span>
-      <span role="status" className={"connection " + (listening && !status?.degraded ? "online" : "")}><i />{listening ? status?.degraded ? "Degraded" : "Listening" : online ? "Not listening" : "Disconnected"}</span>
+      <span role="status" className={"connection " + (listening && !status?.degraded ? "online" : "")}><i />{listening ? status?.degraded ? "Degraded" : "Listening" : online ? loadError ? "Degraded" : "Not listening" : "Disconnected"}</span>
       {!legacy && <button onClick={logout}>Sign out</button>}
     </header>
     <main>

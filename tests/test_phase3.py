@@ -141,3 +141,25 @@ def test_realtime_wav_pacing_does_not_add_processing_to_capture_clock(monkeypatc
         clock[0] += .2  # model work, independent capture
     assert starts == [100., 100.5, 101.]
     assert clock[0] == pytest.approx(1.7)
+
+
+def test_bounded_queues_count_dropped_work():
+    proc, out = Processor(Mock(), Mock(), Mock(), "local"), Outbox()
+    at = time.time()
+    for _ in range(15):
+        proc.receive(dict(kind="candidate", event=uuid4().hex, at=at), bytes(BLOCK))
+    assert proc.inbox.qsize() == 12 and proc.status["missed"] == 3
+    for _ in range(6):
+        out.offer({}, bytes(BLOCK))
+    assert len(out.pending) == 4 and out.dropped == 2
+
+
+def test_operational_model_directory_validated_before_capture(tmp_path):
+    from classguard.transcriber import require_model_directory
+    with pytest.raises(ValueError, match="model.bin"):
+        require_model_directory(tmp_path)
+    with pytest.raises(ValueError, match="pre-provisioned"):
+        require_model_directory(None)
+    for name in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"):
+        (tmp_path/name).touch()
+    assert require_model_directory(tmp_path) == str(tmp_path.resolve())

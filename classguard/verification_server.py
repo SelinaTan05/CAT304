@@ -268,8 +268,20 @@ def main():
             tls = dict(ssl_certfile=os.environ["CG_WEB_CERT"], ssl_keyfile=os.environ["CG_WEB_KEY"])
         elif host != "127.0.0.1":
             p.error("Network dashboards require HTTPS")
+        if args.verifier == "local":
+            from .transcriber import require_model_directory
+            try:
+                os.environ["CLASSGUARD_WHISPER"] = require_model_directory(
+                    os.environ.get("CLASSGUARD_WHISPER"))
+            except ValueError as exc:
+                p.error(str(exc))
         feed = Feed()
-        verifier = IsolatedInference(partial(make_verifier, args.verifier))
+        # Historical comparators keep a separately labelled longer budget so
+        # old experiments remain reproducible. They are not operational modes.
+        historical = args.verifier in ("mizar", "ai", "hybrid", "whisper-rules")
+        verifier = IsolatedInference(partial(make_verifier, args.verifier),
+                                     timeout=25. if historical else 8.,
+                                     startup_timeout=240. if historical else 90.)
         verifier.warm()  # fail startup explicitly instead of advertising healthy
         worker = Processor(store, feed, verifier, args.verifier)
         app = create_app(store, feed, worker.status, origin)

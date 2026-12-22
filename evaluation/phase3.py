@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from classguard.detection import Utterances, acoustic_note, speech_candidate, semantic_snapshot
+from classguard.detection import Utterances, speech_candidate, semantic_snapshot
 from classguard.edge import Screen
 from classguard.listener import Moment, RATE, dbfs
 from classguard.transcriber import Transcriber
@@ -66,6 +66,25 @@ def scenario(phrase, voice, seed, noisy):
         signal += np.random.default_rng(seed).normal(0, .008, len(signal)).astype(np.float32)
         raw = (signal.clip(-1, 1)*32767).astype("<i2").tobytes()
     return raw
+
+
+def breakdown(trials):
+    """Aggregate frozen trial results without changing predictions or labels."""
+    clips = [r for r in trials if r["category"] != "extended_normal"]
+    by_category = {k: metrics([r for r in clips if r["category"] == k])
+                   for k in sorted({r["category"] for r in clips})}
+    conditions = {k: metrics([r for r in clips if r["condition"] == k])
+                  for k in sorted({r["condition"] for r in clips})}
+    return dict(by_category=by_category, by_condition=conditions,
+                verification_given_candidate=dict(
+                    candidate_count=sum(r["candidates"] for r in clips),
+                    accepted=sum(r["alerts"] for r in clips),
+                    failure_count=sum(len(r["failures"]) for r in clips)),
+                failure_categories=dict(
+                    missed_by_direct=sum(r["expected_alert"] and r["direct"] is False for r in clips),
+                    missed_at_gate_despite_direct_positive=sum(r["expected_alert"] and r["direct"] is True
+                        and not r["candidates"] for r in clips),
+                    false_alert_clips=sum(not r["expected_alert"] and r["alert"] is True for r in clips)))
 
 
 def run(model, split, threads):
@@ -176,7 +195,7 @@ def run(model, split, threads):
                 peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                 direct=metric("direct", clips), acoustic_gate=metric("acoustic_candidates", clips),
                 combined_gate=metric("candidates", clips), end_to_end=metrics(clips),
-                with_extended_exposure=metrics(trials), trials=trials)
+                with_extended_exposure=metrics(trials), trials=trials, **breakdown(trials))
 
 
 def main():
