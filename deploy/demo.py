@@ -240,10 +240,17 @@ def main():
                 env=env,
                 text=True,
                 stdout=sp.PIPE,
-                check=True,
+                check=False,
                 timeout=max(85, args.sustained_seconds+60),
             )
             lines = run.stdout.splitlines()
+            if run.returncode:
+                metrics = next((json.loads(line.split("=", 1)[1]) for line in lines
+                                if line.startswith("metrics=")), None)
+                result["failure"] = dict(fixture=kind, edge_exit_code=run.returncode, metrics=metrics)
+                if args.result:
+                    args.result.write_text(json.dumps(result, indent=2) + "\n")
+                raise RuntimeError(f"Edge failed for {kind} with exit {run.returncode}; metrics: {metrics}")
             if len(lines) > 1 and args.realtime and args.check:
                 wait_for(lambda: ws_time)
                 result["impulse_onset_to_websocket_ms"] = round(

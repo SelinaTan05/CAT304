@@ -8,6 +8,7 @@ function Heading({title, children}) { return <div className="page-heading"><h1>{
 function Pill({level}) { return <span className={"pill "+(level==="high" ? "urgent" : "attention")}>{level==="high" ? "High priority" : "Review"}</span>; }
 function StatusPill({outcome}) { return <span className={"pill "+(resolved(outcome) ? "success" : "attention")}>{outcomeName[outcome || "pending"]}</span>; }
 const sum = (rows, test=()=>true) => rows.filter(test).reduce((a,r)=>a+Number(r.n),0);
+const stateTone = mode => mode.startsWith("Live Mode") ? "healthy" : /Offline|Disconnected/.test(mode) ? "critical" : "warning";
 function Bars({items}) {
   const max=Math.max(1,...items.map(x=>x[1]));
   return items.length ? <div className="bars">{items.map(([label,n])=><div key={label}><span>{label}</span><div className="track"><i style={{width:(n/max*100)+"%"}}/></div><b>{n}</b></div>)}</div> : <p className="muted">No records in this range.</p>;
@@ -31,7 +32,7 @@ export function Overview({version,navigate,mode}) {
       <section className="card"><div className="card-head"><h2>Incident activity</h2><span>All retained · UTC days</span></div>
         {data ? <Trend rows={rows}/> : <LoadState error={error}/>}</section>
       <section className="card"><div className="card-head"><h2>Monitoring status</h2></div><div className="card-body">
-        <p className={"status-line "+(mode.startsWith("Live Mode")?"healthy":"warning")}><i/> {mode}</p><button onClick={()=>navigate("health")}>View system health</button></div></section>
+        <p className={"status-line "+stateTone(mode)}><i/> {mode}</p><button onClick={()=>navigate("health")}>View system health</button></div></section>
     </div>
     <section className="card"><div className="card-head"><h2>Recent incidents</h2><button onClick={()=>navigate("incidents")}>All incidents</button></div>
       {recent.error ? <LoadState error/> : !recent.data ? <LoadState/> : recent.data.notes.length ?
@@ -89,7 +90,9 @@ export function Incidents({version,selected,select,admin,initialFilter}) {
       <label>Search metadata<input value={q} onChange={change(setQ)} placeholder="Category, device or ID"/></label>
       <label>Category<input value={category} onChange={change(setCategory)} placeholder="Exact category"/></label>
       <label>Severity<select value={level || (filter==="high"?"high":"")} onChange={change(setLevel)}><option value="">All</option><option value="high">High</option><option value="review">Review</option></select></label>
-      <label>Review<select value={outcome || (filter==="pending"?"pending":"")} onChange={change(setOutcome)}><option value="">All</option>{Object.entries(outcomeName).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Review<select value={outcome || (filter==="pending"?"unresolved":filter==="reviewed"?"reviewed":"")} onChange={change(setOutcome)}><option value="">All</option>
+        <option value="unresolved">Unresolved</option><option value="reviewed">Reviewed</option>
+        {Object.entries(outcomeName).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <label>Date<select value={days} onChange={change(setDays)}><option value="all">All retained</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Custom range</option></select></label>
       {days==="custom" && <><label>From<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setOffset(0);}}/></label>
         <label>Through<input type="date" value={to} onChange={e=>{setTo(e.target.value);setOffset(0);}}/></label></>}
@@ -127,7 +130,7 @@ export function Analytics({version}) {
 export function Health({status,online,mode}) {
   const edge=status?.edge;
   return <><Heading title="System Health">Current service telemetry and recorded counters.</Heading>
-    <section className="card"><div className="card-head"><h2>Operating state</h2></div><p className="card-body">{mode}</p></section>
+    <section className="card"><div className="card-head"><h2>Operating state</h2></div><p className={"card-body status-line "+stateTone(mode)}><i/> {mode}</p></section>
     <div className="analytics-grid">{[
       ["Edge device",online && edge ? mode : "Unknown"],["Audio capture",!online || !edge?"Unknown":edge.mode==="complete"?"Replay ended":edge.capture_ok == null?"Unknown":edge.capture_ok?"Receiving frames":"No recent frames"],
       ["Acoustic gate",edge?.profile || "Unknown"],["Speech screening",edge ? edge.semantic?"Local opt-in":"Off":"Unknown"],

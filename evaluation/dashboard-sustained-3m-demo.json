@@ -1,0 +1,107 @@
+{
+  "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+  "hardware": "software loopback",
+  "realtime_impulse": false,
+  "runs": [
+    {
+      "fixture": "lesson",
+      "edge": "candidates=0 dropped=0",
+      "process_ms": 13531.33,
+      "edge_metrics": {
+        "gaps": 0,
+        "speech_skipped": 0,
+        "speech_errors": 0,
+        "speech_checked": 1,
+        "failure_reasons": {},
+        "offered": 0,
+        "dropped": 0,
+        "frame_samples": 11,
+        "frame_ms": {
+          "p50": 4.7230909999598225,
+          "p95": 13.338040999997247,
+          "max": 16.931171000123868
+        }
+      }
+    },
+    {
+      "fixture": "sustained",
+      "edge": "candidates=0 dropped=0",
+      "process_ms": 185710.9,
+      "edge_metrics": {
+        "gaps": 0,
+        "speech_skipped": 0,
+        "speech_errors": 0,
+        "speech_checked": 31,
+        "failure_reasons": {},
+        "offered": 0,
+        "dropped": 0,
+        "frame_samples": 360,
+        "frame_ms": {
+          "p50": 5.479100999764341,
+          "p95": 23.576931200068433,
+          "max": 56.763004000004
+        }
+      }
+    },
+    {
+      "fixture": "threat",
+      "edge": "candidates=1 dropped=0",
+      "process_ms": 15483.06,
+      "edge_metrics": {
+        "gaps": 0,
+        "speech_skipped": 0,
+        "speech_errors": 0,
+        "speech_checked": 1,
+        "failure_reasons": {},
+        "offered": 1,
+        "dropped": 0,
+        "frame_samples": 11,
+        "frame_ms": {
+          "p50": 4.689414000040415,
+          "p95": 8.794837999857918,
+          "max": 9.725544000048103
+        }
+      }
+    }
+  ],
+  "broker_restart_recovered": true,
+  "edge_asr_threads": 4,
+  "sustained_negative_seconds": 180.0,
+  "speech_onset_to_websocket_ms": 9941.451,
+  "speech_note": {
+    "category": "Possible threat",
+    "level": "high",
+    "timing_ms": {
+      "screen_frame": 3537.950540000111,
+      "edge_queue": 0.1389737785757461,
+      "candidate": 3553.5778999328613,
+      "transport_and_retry": 15.477418899536133,
+      "queue": 1.1544227600097656,
+      "verify": 2802.154541015625,
+      "server_asr": 2793.8711689998854,
+      "context": 59.5707893371582
+    },
+    "candidate_end_to_store_seconds": 6.416,
+    "evidence_seconds": 4.5,
+    "timestamps": {
+      "detected_block_at": 1797949020.2617404,
+      "capture_end_at": 1797949024.2617404,
+      "candidate_created_at": 1797949027.799841,
+      "received_at": 1797949027.8153183,
+      "verify_started_at": 1797949027.8164728,
+      "verified_at": 1797949030.6186273,
+      "evidence_received_at": 1797949030.6781993
+    },
+    "store_ms": 17.90973099969051,
+    "stored_at": 1797949030.696117,
+    "refresh_published_at": 1797949030.6961505
+  },
+  "health": {
+    "missed": 0,
+    "failed": 0,
+    "queue_depth": 0,
+    "duplicate_paths": 0,
+    "degraded": false
+  },
+  "deleted": true
+}

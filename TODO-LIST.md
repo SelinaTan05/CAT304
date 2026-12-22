@@ -38,3 +38,8 @@
 - [ ] Verify Pi microphone, inference speed, thermals, power and network on physical hardware.
 - [ ] Verify phone certificate trust and notifications on a physical phone.
 - [ ] Conduct institutionally authorised audio evaluation before any classroom pilot.
+
+## Release risks
+
+- [ ] Investigate intermittent edge failures if they recur during longer or more varied workloads.
+- [ ] Improve and remeasure the ten-second tail objective on the intended hardware.

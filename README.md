@@ -113,11 +113,11 @@ Node.js and npm should point to the Linux NVM directory, not a Windows installat
 
 ```bash
 cd ~
-git clone -b selina https://github.com/GSheng05/CAT304.git classguard-review
+git clone -b selina https://github.com/SelinaTan05/CAT304.git classguard-review
 cd classguard-review
 ```
 
-For WSL2 users, keep the repository inside the Linux home directory rather than `/mnt/c/`.
+The current dashboard release is published on the SelinaTan05 fork. The upstream GSheng05 branch may lag. For WSL2 users, keep the repository inside the Linux home directory rather than `/mnt/c/`.
 
 ## 2. Run ClassGuard
 

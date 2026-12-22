@@ -1,0 +1,14 @@
+{
+  "scope": "Synthetic normal speech replay and one subsequent threat; Linux child resource accounting",
+  "requested_audio_seconds": 1800,
+  "elapsed_seconds": 1835.35,
+  "exit_code": 1,
+  "child_user_seconds": 2740.651,
+  "child_system_seconds": 435.858,
+  "max_child_rss_kib": 825524,
+  "memory_note": "Maximum resident set of a child, not aggregate concurrent memory",
+  "result": "failed",
+  "edge_exit_code": 2,
+  "metrics_available": false,
+  "limitation": "The original demo raised before recording edge metrics. The precise skipped, dropped or failed count is unknown."
+}

@@ -37,3 +37,9 @@
 - Use actual audio playback controls without decorative waveforms. Desktop notifications are opt-in and generic. In-app notifications remain bounded to 100 in the active tab.
 - Preserve the existing detection models. The dashboard work supplies no evidence that a model replacement improves detection. Report synthetic demonstrations separately from classroom accuracy.
 - Recent faults influence operational state for 60 seconds. Historical counters remain visible. Active errors and missing dependencies still degrade the state.
+
+### Proposal alignment
+
+The Group 6 CAT304 initial proposal, sections 3, 5.1 and 9, specifies a Pi 4 acoustic gate, a local verifier, a volatile 30–60 second buffer, encrypted retained evidence, staff alerts within ten seconds and evaluation of precision, recall, F1 and false alarms per hour. The current implementation retains those boundaries. Whisper Small and rules replace the proposed Mizar verifier because the historical controlled comparison found Mizar abstained on all four speech samples. The repeated browser benchmark still exceeds ten seconds on some runs. Physical Pi and classroom performance remain unverified.
+
+The sequential three-run browser benchmark did not consistently meet the ten-second objective. Retain the operational model pending broader measurements. The first 30-minute replay failed without saved counters. Add explicit failure-reason capture and retain both the failed record and the successful instrumented repeat. The latter does not establish classroom accuracy or Pi performance.

@@ -48,3 +48,7 @@ Live 45-second normal stream: 90 frames, eight speech jobs, no candidates, gaps 
 The staff workspace now provides six sections, responsive navigation, server-side incident and audit pagination, retained-record analytics, review attribution and revision checks. Notifications reconcile IDs after reconnect. Health distinguishes a completed replay from a live device and reports recent faults separately from cumulative counters.
 
 The isolated browser fixture covers five viewport sizes, roles, review attribution, multiple notifications, audio playback, connection recovery and expiry. See [the screenshot set](docs/screenshots/) and [test register](TESTING.md). The acoustic and semantic loopback demonstrations both completed through Chromium. Physical deployment remains pending.
+
+### Final dashboard validation
+
+A sequential three-run browser benchmark measured 9.610–11.046 seconds from synthetic speech onset to visible alert. The ten-second target remains inconsistent. The initial 30-minute replay exited with an unrecorded edge failure. The instrumented repeat passed with 305 checked speech windows and zero skips, errors or drops. See [TESTING.md](TESTING.md) for the evidence and limitations.

@@ -204,6 +204,9 @@ def main():
     speech_jobs = queue.Queue(maxsize=2)
     utterances = Utterances()
     health = dict(gaps=0, speech_skipped=0, speech_errors=0, speech_checked=0)
+    failure_reasons = {}
+    def count_failure(reason):
+        failure_reasons[reason] = failure_reasons.get(reason, 0) + 1
     frame_times = deque(maxlen=1200)  # recent numeric timings only
     capture_at = 0.0
     speech_started = None
@@ -229,6 +232,7 @@ def main():
             try:
                 if time.time() - at >= TTL:
                     health["speech_skipped"] += 1
+                    count_failure("expired_before_inference")
                     continue
                 start = speech_started = time.perf_counter()
                 item = semantic(clip)
@@ -244,8 +248,10 @@ def main():
                         out.offer(features, context, at=at)
                     else:
                         health["speech_skipped"] += 1
-            except Exception:
+                        count_failure("expired_after_inference")
+            except Exception as exc:
                 health["speech_errors"] += 1
+                count_failure("inference_" + type(exc).__name__)
             finally:
                 speech_started = None
                 speech_jobs.task_done()
@@ -256,8 +262,9 @@ def main():
             try:
                 context, offset, count = semantic_snapshot(screen.ring, clip)
                 speech_jobs.put_nowait((time.time(), clip, context, offset, count))
-            except (queue.Full, ValueError):
+            except (queue.Full, ValueError) as exc:
                 health["speech_skipped"] += 1
+                count_failure("queue_full" if isinstance(exc, queue.Full) else "snapshot_unavailable")
 
     speech_thread = threading.Thread(target=speech_worker, daemon=True) if semantic else None
     if speech_thread:
@@ -320,7 +327,7 @@ def main():
             while out.tick(link):
                 time.sleep(0.05)
             if args.metrics:
-                print("metrics="+json.dumps(dict(health, offered=out.offered, dropped=out.dropped,
+                print("metrics="+json.dumps(dict(health, failure_reasons=failure_reasons, offered=out.offered, dropped=out.dropped,
                       frame_samples=len(frame_times),
                       frame_ms={k: float(np.percentile(frame_times,q)) for k,q in
                                 (("p50",50),("p95",95),("max",100))} if frame_times else {})), flush=True)
