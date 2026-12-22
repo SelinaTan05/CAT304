@@ -42,3 +42,9 @@ Targeted hardening, not model replacement: exact semantic evidence slices, bound
 Phase 3 measured evidence: 24 unseen synthetic final clips (12 positive): 70% precision, 58.3% recall and 63.6% F1. Additional 238.36 seconds repeated normal stream in serial evaluation, no candidates. Retrospective ESC-50 counts reproduced. Four actual browser runs ranged 9.925–10.933 s, one under target; an additional contended run took 14.160 s. No physical or classroom validation. Exact metrics, scripts and failed cases in TESTING.md and evaluation/phase3-*.json. Six affected report diagrams re-rendered.
 
 Live 45-second normal stream: 90 frames, eight speech jobs, no candidates, gaps or dropped/skipped/error work; subsequent threat passed. Fallback browser exact evidence round trip passed.
+
+## Dashboard polish and software validation · 22 December 2026
+
+The staff workspace now provides six sections, responsive navigation, server-side incident and audit pagination, retained-record analytics, review attribution and revision checks. Notifications reconcile IDs after reconnect. Health distinguishes a completed replay from a live device and reports recent faults separately from cumulative counters.
+
+The isolated browser fixture covers five viewport sizes, roles, review attribution, multiple notifications, audio playback, connection recovery and expiry. See [the screenshot set](docs/screenshots/) and [test register](TESTING.md). The acoustic and semantic loopback demonstrations both completed through Chromium. Physical deployment remains pending.

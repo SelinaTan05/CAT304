@@ -80,7 +80,7 @@ def test_health_telemetry_and_dedupe():
     link = Mock()
     link.ready.is_set.return_value = True
     now = time.time()
-    beat = dict(profile="balanced", semantic=True, gaps=1, dropped=0, speech_checked=2,
+    beat = dict(profile="balanced", capture_ok=True, mode="live", semantic=True, gaps=1, dropped=0, speech_checked=2,
                 speech_errors=0, speech_skipped=0)
     h, pcm = parse(PREFIX+"heartbeat", packet("heartbeat", uuid4().hex, now, **beat), now)
     p.receive(h, pcm)

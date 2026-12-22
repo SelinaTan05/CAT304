@@ -29,3 +29,12 @@
 - [ ] Measure held-out English speech with speaker separation, real high-energy events, mixed voices, classroom noise, continuous negative hours and timing percentiles.
 - [ ] Validate model reliability, failures under sustained load and privacy controls. Revisit Malay and Mandarin only with separate data and approval.
 - [ ] Validate service monitoring, database reconnection, audit governance, key rotation, backup expiry and network egress controls.
+
+## Dashboard release acceptance
+
+- [x] Responsive staff workspace, server-side analytics and pagination.
+- [x] Review attribution, uncertainty handling and optimistic concurrency.
+- [x] Synthetic browser and local detection demonstrations.
+- [ ] Verify Pi microphone, inference speed, thermals, power and network on physical hardware.
+- [ ] Verify phone certificate trust and notifications on a physical phone.
+- [ ] Conduct institutionally authorised audio evaluation before any classroom pilot.

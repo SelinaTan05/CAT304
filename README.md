@@ -1,120 +1,288 @@
-# ClassGuard · two-tier development branch
+# ClassGuard
 
-**Demonstration only.** The new path runs a separate acoustic edge, private MQTT broker, local verifier, PostgreSQL and authenticated React dashboard. No Pi is required for the generated-audio demonstration. Hardware, field accuracy and deployment approval are pending.
+ClassGuard is a privacy-oriented classroom safety monitoring prototype developed for the CAT304 Group Innovation Project at Universiti Sains Malaysia (USM).
 
-## Active branch: `selina` (do not merge before review)
+It detects potentially concerning sounds and speech through a two-tier detection pipeline, with local AI inference, secure MQTT communication, PostgreSQL storage and an authenticated staff dashboard.
 
-### Operational synthetic speech demonstration
+## Key Features
 
-This mode runs the selected local Whisper small + deterministic rules verifier at the server and an explicitly opted-in, local speech gate at the edge. Neither the ordinary transcript nor ordinary speech candidates leave the edge. The rule system is English-oriented and imperfect. No classroom use is authorised by this demonstration.
+- Acoustic detection using YAMNet and Silero VAD.
+- Local speech recognition and semantic screening using Whisper Small and deterministic rules.
+- Candidate-based audio transmission over mutually authenticated MQTT.
+- AES-256-GCM encrypted incident evidence and configurable retention.
+- Real-time dashboard with teacher and administrator roles.
+- Incident review, audio playback, audit logging and system health monitoring.
 
-On Linux/WSL2 x86-64 with Python 3.12, Node 24, npm, OpenSSL and FFmpeg (with Flite):
+## System Architecture
 
-```sh
-# One-time online provisioning (public model only, no audio uploaded).
-python3 -m deploy.provision_asr small "$HOME/classguard-models/whisper-small"
-export CLASSGUARD_WHISPER="$HOME/classguard-models/whisper-small"
-# No model downloads during inference; keep inference offline.
-sh deploy/quickstart.sh --semantic-model "$CLASSGUARD_WHISPER" --semantic-threads 4
+```text
+Audio Input
+    |
+Edge Device
+(Acoustic Gate + Optional Speech Gate)
+    |
+Private MQTT Broker (Mutual TLS)
+    |
+Verification Server
+(Whisper Small + Rules)
+    |
+    +----> PostgreSQL (Encrypted Evidence)
+    |
+    +----> FastAPI / WebSocket
+                |
+          Staff Dashboard
 ```
 
-The demo checks a generated ordinary lesson and a generated spoken threat, opens a local staff dashboard, and lets you review the alert. For the automated acceptance test use `--check --browser` after installing Chromium for Playwright. This is not human threat ground truth. Server inference and edge ASR are separate CPU processes. Phase 3 isolates both ASR workers with deadlines, adds approved contextual evidence, cross-path deduplication and stage timestamps. Physical Pi testing, sustained real speech and consistent under-ten-second delivery remain acceptance gates. See TESTING.md for actual measurements.
+Audio is processed locally at the edge. Only flagged candidates are transmitted for further verification. Associated evidence is requested when an event satisfies the configured alert policy.
 
-### Dependency-light fallback demonstration
+Ordinary speech is not continuously transmitted or persistently stored, although incident evidence may contain surrounding speech.
 
-Use a non-root Linux x86-64 terminal or Ubuntu on WSL2 with Python 3.12, venv, Node 24, npm and OpenSSL. Start in this directory.
+The local demonstration runs both tiers on a single computer. See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
 
-```sh
+## Requirements
+
+| Component | Requirement |
+|---|---|
+| Operating System | Linux x86-64 / Windows WSL2 |
+| Ubuntu | 24.04 LTS (recommended) |
+| Python | 3.12 with venv |
+| Node.js | 24 with npm |
+| System Dependencies | Git, curl, OpenSSL, FFmpeg, PortAudio |
+| Raspberry Pi | Not required for local demo |
+| Internet | Dependency installation and model provisioning |
+
+## 1. Setup
+
+### Windows: Install or Check WSL2
+
+Open PowerShell:
+
+```powershell
+wsl -l -v
+```
+
+If Ubuntu 24.04 is not installed:
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+Ensure the distribution uses WSL Version 2, then launch Ubuntu:
+
+```powershell
+wsl -d Ubuntu-24.04
+```
+
+If your distribution is named `Ubuntu`, use `wsl -d Ubuntu` instead.
+
+All following commands should be run inside Ubuntu. Native Linux users can skip this step.
+
+### Install Dependencies
+
+```bash
+sudo apt update
+sudo apt install -y git curl python3-venv openssl ffmpeg libportaudio2
+```
+
+### Install Node.js 24
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+
+export NVM_DIR="$HOME/.nvm"
+source "$NVM_DIR/nvm.sh"
+
+nvm install 24
+nvm use 24
+nvm alias default 24
+```
+
+Verify the environment:
+
+```bash
+python3 --version
+node -v
+npm -v
+which node
+which npm
+```
+
+Node.js and npm should point to the Linux NVM directory, not a Windows installation.
+
+### Clone the Repository
+
+```bash
+cd ~
+git clone -b selina https://github.com/GSheng05/CAT304.git classguard-review
+cd classguard-review
+```
+
+For WSL2 users, keep the repository inside the Linux home directory rather than `/mnt/c/`.
+
+## 2. Run ClassGuard
+
+The quickstart script installs application dependencies, creates a Python virtual environment, builds the dashboard and prepares a temporary PostgreSQL instance and private MQTT broker.
+
+Run all project commands from the repository root as a non-root user.
+
+### Option A — Acoustic Demo
+
+Recommended for first-time setup. No additional speech recognition model is required.
+
+```bash
 sh deploy/quickstart.sh
 ```
 
-The terminal displays a local URL and temporary sign-ins. Press Enter after signing in to replay a generated noise burst. Review it as harmless. Use q to stop. The demo explicitly uses acoustic rules. It demonstrates data flow and deliberately creates a false alarm. The fallback explicitly uses the historical `legacy` edge profile and `rules` verifier. The standalone server now defaults to `local` (pre-provisioned ASR required), or use `--verifier acoustic` for an explicitly acoustic-only deployment; no semantic detection in that mode.
+1. Open the dashboard URL displayed in the terminal.
+2. Sign in using the provided temporary credentials.
+3. Press Enter to replay a generated acoustic event.
+4. Review the event in the dashboard as harmless.
+5. Enter `q` to stop the demonstration.
 
-Deployment environment profiles are in [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md) and `deploy/.env.example`. The default server profile is local Whisper Small, the default edge is acoustic-only. Neither a missing model nor a failed inference is a safe verdict.
+This mode uses the current two-tier architecture with the historical `legacy` acoustic profile and `rules` verifier. It deliberately generates a false alarm to demonstrate the incident review workflow.
 
-[Progress](PROGRESS.md) · [Architecture](ARCHITECTURE.md) · [Test evidence](TESTING.md) · [Setup and Pi checklist](HARDWARE-HANDOFF.md) · [Chapter 3–6 figures](docs/REPORT.md) · [Security](docs/SECURITY.md) · [Decisions](DECISIONS.md)
+### Option B — Semantic Demo
 
-## Original single-process laptop fallback
+Uses local Whisper Small speech recognition and deterministic verification rules.
 
-The following instructions describe the original comparison build only. Keep it on loopback, with synthetic material. It transcribes ordinary speech, has no user authentication and uses SQLite. Its performance statements come from the prior handoff.
+Download the model once:
 
-Listens through a microphone, labels sounds, transcribes speech, and uses a
-local AI model to note moments a teacher may need to look at. Everything runs on
-this computer. This is a student prototype, not a safety system.
+```bash
+python3 -m deploy.provision_asr small "$HOME/classguard-models/whisper-small"
+```
 
-    microphone -> 60 s memory buffer -> sound labels (YAMNet) + speech check (Silero)
-               -> transcript (Whisper) -> fixed rules + local AI (Qwen3 in Ollama)
-               -> encrypted note and recording -> dashboard
+Configure the model path:
 
-## Start
+```bash
+export CLASSGUARD_WHISPER="$HOME/classguard-models/whisper-small"
+```
 
-Keep the project in a short path such as `C:\ClassGuard`; Windows cannot load the
-speech library from very long paths. Install Python 3.10-3.12, Node.js and Ollama,
-then run these in this folder:
+Start the demonstration:
 
-    powershell -ExecutionPolicy Bypass -File setup.ps1
-    .\.venv\Scripts\python.exe -m classguard
+```bash
+sh deploy/quickstart.sh \
+  --semantic-model "$CLASSGUARD_WHISPER" \
+  --semantic-threads 4
+```
 
-Open http://127.0.0.1:8000. Press Ctrl+C in the terminal to stop listening.
+The demo evaluates generated ordinary speech and a generated concerning speech event. Open the dashboard using the URL and credentials displayed in the terminal.
 
-| Option | Use |
-| --- | --- |
-| `--check-mic` | Show levels for 10 seconds; saves and transcribes nothing |
-| `--list-mics`, `--mic 1` | Choose a microphone |
-| `--show-transcripts` | Testing only: also show ordinary speech on the dashboard |
-| `--languages en,ms,zh` | Try Malay and Mandarin (not tested yet) |
-| `--llm none` | Fixed rules only, if Ollama is not available |
-| `--wav file.wav` | Replay a mono 16 kHz PCM16 recording instead of the microphone |
-| `--keep-days 30` | Delete notes and recordings after this many days |
+Speech screening and independent server-side verification run locally without uploading audio to external AI services.
 
-Turn off microphone enhancements (Windows sound settings, Nahimic or similar).
-Noise reduction can hide shouting.
+### Demo Comparison
 
-## AI models needed
+| Feature | Acoustic | Semantic |
+|---|---|---|
+| Edge profile | Legacy | Balanced |
+| Acoustic detection | Yes | Yes |
+| Speech recognition | No | Yes |
+| Semantic verification | No | Yes |
+| MQTT and PostgreSQL | Yes | Yes |
+| Authenticated dashboard | Yes | Yes |
+| Additional ASR model download | No | Yes |
+| Physical hardware required | No | No |
 
-| Model | Job | Size | How you get it |
-| --- | --- | --- | --- |
-| YAMNet (`models/yamnet.tflite`) | Labels sounds | 4 MB | Already in this repo |
-| Silero VAD (`models/silero_vad.onnx`) | Detects speech | 2 MB | Already in this repo |
-| Whisper `small` (`Systran/faster-whisper-small`) | Speech to text | about 480 MB | Downloaded by `setup.ps1` from Hugging Face |
-| Qwen3 4B (`qwen3:4b`) | Writes the notes | 2.5 GB | Downloaded by `setup.ps1` through Ollama |
+Both modes use synthetic audio, temporary accounts and temporary storage. Demo records are not intended to persist after shutdown.
 
-Ollama must be installed and running. After setup, no internet is needed. No API
-key or paid account is needed either.
+Internet access may be required when running quickstart to install dependencies. Model inference itself runs locally.
 
-Tested on a laptop with an Intel i5-10500H, 24 GB of memory and a 4 GB RTX 3050.
-Slower computers may take longer to alert. If the AI is too slow, use
-`--whisper base` (run it once with `--download`) or `--llm none`.
+For persistent installation and Raspberry Pi deployment, refer to [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
 
-## What is kept
+## 3. Automated Validation
 
-- All speech is transcribed in memory. Ordinary moments are discarded, never saved.
-- A flagged moment saves up to 20 seconds of audio, its transcript and the reasons,
-  encrypted in `data/`. The key is `data/secret.key`: whoever has the folder can
-  read it, so never share or commit `data/`.
-- Playback, reviews and deletions are logged in the database.
-- The dashboard opens only on this computer. There is no login yet.
-- Only record people who have agreed to it.
+Acoustic acceptance check:
 
-## Files
+```bash
+sh deploy/quickstart.sh --check
+```
 
-| File | Job |
-| --- | --- |
-| `classguard/listener.py` | Microphone, buffer, sound labels. This part moves to the Pi. |
-| `classguard/transcriber.py` | Speech to text |
-| `classguard/notes.py` | Fixed rules, AI instructions and decision |
-| `classguard/engine.py` | Connects the steps |
-| `classguard/store.py` | Encrypted SQLite storage and expiry |
-| `classguard/server.py`, `dashboard/` | Local web dashboard |
-| `tests/check_ai.py` | Try the real AI on example phrases |
+Semantic acceptance check:
 
-New to the project? Start with [HANDOFF.md](HANDOFF.md). See [TODO-LIST.md](TODO-LIST.md) for the work still to do.
+```bash
+sh deploy/quickstart.sh \
+  --semantic-model "$CLASSGUARD_WHISPER" \
+  --semantic-threads 4 \
+  --check
+```
 
-## Known limits
+For browser-based validation, install Playwright Chromium after preparing the demo environment:
 
-- Tested with clean synthetic English speech, not a classroom. Overlapping or
-  distant voices will be much harder to transcribe.
-- The AI still flags some ordinary speech, and tends to choose "high".
-- `URGENT` sound limits in `listener.py` are starting guesses. Tune them on staged
-  recordings, then test on different ones.
-- Storage is SQLite rather than the PostgreSQL named in the proposal.
+```bash
+.venv/bin/python -m playwright install chromium
+```
+
+Then run:
+
+```bash
+sh deploy/quickstart.sh \
+  --semantic-model "$CLASSGUARD_WHISPER" \
+  --semantic-threads 4 \
+  --check --browser
+```
+
+See [TESTING.md](TESTING.md) for detailed evaluation results and performance measurements.
+
+## 4. Update the Project
+
+Stop the running demonstration before updating.
+
+```bash
+cd ~/classguard-review
+git status
+git pull --ff-only origin selina
+```
+
+Restart using either demonstration command. Previously downloaded compatible models can be reused.
+
+## 5. Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| `nvm: command not found` | Install NVM and load `~/.nvm/nvm.sh` |
+| `node: command not found` | Run `nvm use 24` |
+| npm points to Windows | Activate Linux Node.js through NVM |
+| Python venv fails | Install `python3-venv` |
+| Dashboard unavailable | Check the displayed URL and terminal output |
+| Whisper model unavailable | Check `CLASSGUARD_WHISPER` and provision the model |
+| Model checksum mismatch | Provision into a clean directory |
+| Browser validation fails | Install Chromium and required system libraries |
+| Port already in use | Stop previous demo instances |
+
+Check FFmpeg Flite support for the synthetic speech demo:
+
+```bash
+ffmpeg -hide_banner -filters 2>/dev/null | grep flite
+```
+
+## 6. Project Structure
+
+```text
+CAT304/
+├── classguard/      # Detection and verification
+├── dashboard/       # React staff dashboard
+├── deploy/          # Setup and deployment tools
+├── evaluation/      # Detection and performance evaluation
+├── models/          # Bundled model assets
+├── tests/           # Automated tests
+└── docs/            # Supporting documentation
+```
+
+## 7. Documentation
+
+| Document | Description |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture |
+| [PROGRESS.md](PROGRESS.md) | Development progress |
+| [TODO-LIST.md](TODO-LIST.md) | Remaining tasks |
+| [TESTING.md](TESTING.md) | Testing and evaluation results |
+| [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md) | Hardware setup and deployment |
+| [DECISIONS.md](DECISIONS.md) | Engineering decisions |
+| [MODELS.md](docs/MODELS.md) | Detection models and verification |
+| [DASHBOARD.md](docs/DASHBOARD.md) | Dashboard and review workflow |
+| [SECURITY.md](docs/SECURITY.md) | Security and privacy |
+| [REPORT.md](docs/REPORT.md) | Technical report materials |
+
+Deployment configuration templates are available in [`deploy/.env.example`](deploy/.env.example).
+## Dashboard release and existing installations
+
+The staff workspace includes Overview, Incidents, Analytics, System Health, Audit Log and Settings. See [dashboard operation and screenshots](docs/DASHBOARD.md). Existing databases require the [dashboard migration and category backfill](docs/DASHBOARD.md#existing-database-upgrade) before starting the upgraded service. No migration is needed for a fresh installation.

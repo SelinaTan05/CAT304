@@ -78,3 +78,14 @@ On each semantic host install `requirements-asr.txt` in its existing venv. One-t
 Upgrade both the edge and server together so they agree on the extended candidate headers. The service account needs read access. The operational server requires an explicit valid CLASSGUARD_WHISPER directory containing the four provisioned files; the edge validates its opt-in directory too. Do not use service root, share private keys, or put ASR models in the repository. Verify offline startup and logs with `journalctl -u classguard-edge -u classguard-server`. systemd can restart a startup failure, but an absent model must be provisioned or explicitly switch to acoustic profile; never claim semantic coverage.
 
 Hardware-only acceptance, with generated or consented audio: record OS/architecture, actual package versions and CPU model; confirm USB microphone rate/levels/gaps; run one hour minimum sustained capture and log edge heartbeat skipped/error/overdue/drop counters; compare Small/Tiny RTF, peak resident memory, CPU utilization and free RAM; capture temperature/throttling and USB power draw under both modes; repeat latency against known onset (at least 20 trials for useful tail estimates), check clock sync, disconnect/reconnect broker and PostgreSQL, power-cycle only isolated dedicated hardware, check exact evidence playback and no routine-audio storage; test HTTPS/login/review from physical phone on private LAN. Fail the profile if capture gaps, persistent model failure, memory pressure, overheating or intolerable false negatives occur. Pi, laptop RTX 3050, actual mic, physical phone and classroom tests are not performed here.
+
+## Dashboard release · physical acceptance pending
+
+- [ ] Install the Pi profile and verify microphone capture and sustained input.
+- [ ] Measure real-device edge latency, CPU, RAM, temperature and power under load.
+- [ ] Interrupt and restore the physical network and broker connection.
+- [ ] Confirm HTTPS certificate trust and dashboard access on a physical phone.
+- [ ] Review evidence playback, expiry and staff permissions on that phone.
+- [ ] Obtain institutional approval and consent before any real-world audio evaluation.
+
+The software screenshots and loopback tests do not establish physical device performance.

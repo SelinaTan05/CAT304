@@ -192,8 +192,11 @@ def main():
     p.add_argument("--semantic-threads", type=int, default=int(os.getenv("CG_EDGE_ASR_THREADS", "2")), choices=(1,2,3,4), help="CPU threads for opt-in local speech screening")
     p.add_argument("--time-frame", action="store_true", help="print WAV trigger block start time")
     p.add_argument("--source-start", action="store_true", help="print first WAV block start epoch")
+    p.add_argument("--demo", action="store_true", help="Label finite synthetic replay in health telemetry")
     p.add_argument("--metrics", action="store_true", help="print bounded synthetic WAV metrics")
     args = p.parse_args()
+    if args.demo and not args.wav:
+        p.error("--demo requires WAV input")
     if args.metrics and not args.wav:
         p.error("--metrics requires a finite WAV")
     screen, out = Screen(args.threshold, args.context, profile=args.profile), Outbox()
@@ -268,6 +271,7 @@ def main():
                 beat = time.time()
                 link.send("heartbeat", uuid4().hex, beat, profile=args.profile,
                           semantic=bool(semantic), dropped=out.dropped,
+                          mode="demo" if args.demo else "live",
                           capture_ok=time.monotonic()-capture_at < 3,
                           speech_overdue=speech_started is not None and time.perf_counter()-speech_started > 8,
                           **health)
@@ -320,6 +324,11 @@ def main():
                       frame_samples=len(frame_times),
                       frame_ms={k: float(np.percentile(frame_times,q)) for k,q in
                                 (("p50",50),("p95",95),("max",100))} if frame_times else {})), flush=True)
+            if args.demo:
+                link.send("heartbeat", uuid4().hex, time.time(), profile=args.profile,
+                          semantic=bool(semantic), dropped=out.dropped, capture_ok=True,
+                          speech_overdue=False, mode="complete", **health)
+                time.sleep(.2)  # allow MQTT loop to flush before disconnect
             print(f"candidates={out.offered} dropped={out.dropped}", flush=True)
             if out.dropped or health["speech_errors"] or health["speech_skipped"]:
                 raise SystemExit(2)

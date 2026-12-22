@@ -97,6 +97,10 @@ def parse(topic, data, now):
     if k == "heartbeat" and "profile" in h:
         counters = ("dropped", "gaps", "speech_skipped", "speech_errors", "speech_checked")
         expected.update((*counters, "profile", "semantic"))
+        if "mode" in h:
+            expected.add("mode")
+            if h["mode"] not in ("live", "demo", "complete"):
+                raise ValueError("invalid mode")
         for key in ("capture_ok", "speech_overdue"):
             if key in h:
                 expected.add(key)

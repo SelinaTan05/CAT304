@@ -1,0 +1,22 @@
+digraph Dashboard {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.28", ranksep="0.55"];
+  node [shape=box, style="rounded,filled", fillcolor="#e3f4ee", color="#227865", fontcolor="#153e34", fontname="Arial", fontsize=14, margin="0.18,0.12"];
+  edge [color="#446b63", arrowsize=0.75];
+  login [label="Staff sign-in"];
+  workspace [label="Staff workspace"];
+  login -> workspace;
+  overview [label="Overview"];
+  incidents [label="Incidents"];
+  analytics [label="Analytics"];
+  health [label="System Health"];
+  audit [label="Audit Log\nAdministrator"];
+  settings [label="Settings\nAdministrator"];
+  workspace -> {overview incidents analytics health audit settings};
+  detail [label="Evidence and review history"];
+  review [label="Staff review"];
+  delete [label="Delete\nAdministrator"];
+  incidents -> detail;
+  detail -> {review delete};
+  logout [label="Sign out"];
+  workspace -> logout;
+}

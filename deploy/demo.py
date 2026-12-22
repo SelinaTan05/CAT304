@@ -86,8 +86,8 @@ def main():
         parser.error("Use --probe-verifier with --check only")
     if args.semantic_model and (args.probe_verifier or args.realtime):
         parser.error("Use --semantic-model separately from historical model probes and impulse timing")
-    if args.sustained_seconds and (not args.check or not args.semantic_model or not 10 <= args.sustained_seconds <= 120):
-        parser.error("--sustained-seconds 10..120 requires --check and --semantic-model")
+    if args.sustained_seconds and (not args.check or not args.semantic_model or not 10 <= args.sustained_seconds <= 1800):
+        parser.error("--sustained-seconds 10..1800 requires --check and --semantic-model")
     mode = "local" if args.semantic_model else args.probe_verifier or "rules"
     if not Path("dashboard/dist/index.html").exists():
         raise SystemExit("Run npm --prefix dashboard run build")
@@ -205,7 +205,7 @@ def main():
             page.get_by_label("Password").fill(passwords["teacher"])
             page.get_by_role("button", name="Sign in").click()
             page.get_by_text("Nothing to note").wait_for()
-            page.get_by_text("MQTT · Connected").wait_for()
+            page.get_by_role("button", name="View system health").wait_for()
             page.evaluate("""() => {
                 new MutationObserver(() => {
                   if (document.querySelector('.new-alert') && !window.alertAt) window.alertAt = Date.now()
@@ -234,6 +234,7 @@ def main():
                 options = ["--source-start", "--metrics", "--profile", "balanced", "--semantic-model", str(args.semantic_model.resolve()), "--semantic-threads", str(args.semantic_threads)]
             else:
                 options.extend(["--profile", "legacy"])
+            options.append("--demo")
             run = sp.run(
                 [sys.executable, "-m", "classguard.edge", "--wav", str(wav), *options],
                 env=env,
@@ -297,7 +298,7 @@ def main():
             if page:
                 page.get_by_text("Open note").wait_for()
                 page.get_by_text("Open note").click()
-                page.get_by_text("Harmless", exact=True).click()
+                page.get_by_role("button", name="Harmless", exact=True).click()
                 wait_for(lambda: state()["notes"][0]["outcome"] == "harmless")
                 result["teacher_review"] = True
             if args.check:
@@ -353,7 +354,7 @@ def main():
             )
             page.get_by_text("Open note").click()
             page.locator("audio").evaluate("a=>a.play()")
-            page.get_by_text("Harmless", exact=True).click()
+            page.get_by_role("button", name="Harmless", exact=True).click()
             wait_for(lambda: state()["notes"][0]["outcome"] == "harmless")
             result["teacher_review"] = True
         path = "/api/notes/" + str(note["id"])

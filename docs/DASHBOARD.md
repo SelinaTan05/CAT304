@@ -1,6 +1,6 @@
 # Staff dashboard
 
-Build the React application from the repository root with a recent Node.js 22 or 24 installation. FastAPI serves the build on the same origin as the API and WebSocket.
+The dashboard uses the same origin as FastAPI and the authenticated WebSocket. Build it from the repository root using Node.js 22 or 24.
 
 ```sh
 npm --prefix dashboard ci
@@ -8,38 +8,41 @@ npm --prefix dashboard run lint
 npm --prefix dashboard run build
 ```
 
-## Review workflow
+## Staff workflow
 
-1. Open the configured HTTPS origin on a device that trusts the server certificate. Sign in with your own account. Use the unsecured laptop baseline only on loopback for a controlled comparison.
-2. Check the edge signal, MQTT connection and configured verifier. A missing heartbeat, broker failure or skipped event means the display may be incomplete. The dashboard can show saved records while capture is offline.
-3. A new note produces an in-app alert. **Open note** selects it even while filtering or using an administrator page. Review the source, reason and sound labels. The sound scores do not tell you how likely an incident was. Play the recording only when authorised. Staff make the decision.
-4. Select **Real incident**, **Harmless** or **Not sure**. Other connected dashboards refresh their view. Sign out before leaving a shared device. If sign-out fails, keep the device secure and retry once connected.
+- **Overview** shows counts for all retained records, UTC-day activity, recent unresolved incidents first, and the current operating state. Select a summary card to filter incidents.
+- **Incidents** searches metadata, category, severity, review status and dates. Results are paginated on the server. Select a record to inspect the assessment, timestamps, evidence, sound labels and review history. Audio is released only on an authenticated request.
+- **Analytics** aggregates retained PostgreSQL records for the selected local date range. Trend buckets use UTC days. Review outcomes describe staff decisions and do not measure model accuracy.
+- **System Health** distinguishes listening, replay, completed replay, degraded, offline and unknown states. Counters are cumulative. A new failure affects the state for 60 seconds, while an active error or unavailable component remains visible.
+- **Audit Log** and **Settings** are administrator-only. Audit filters and pagination operate on the server. Shortening retention can immediately remove evidence. Increasing retention does not extend existing expiry dates.
+- Review **Needs further review** remains unresolved. A revision check prevents overwriting another staff member's review. Reload the latest result after a conflict.
 
-| Capability | Teacher | Administrator |
-| --- | --- | --- |
-| View, filter, play and review recent notes | Yes | Yes |
-| Confirm permanent deletion | No | Yes |
-| Read the latest 200 audit actions | No | Yes |
-| Save minimum priority and retention policy | No | Yes |
+Teachers can review and play evidence. Administrators can also delete records and change policy. Permissions are enforced by the API. Staff must verify automated assessments and transcripts.
 
-The feed counts up to 100 recent notes. **Audit log** shows server actions in the browser's local time. Use **Refresh** to see later actions. Under **Settings**, lowering retention can remove older evidence immediately. Increasing it does not extend existing expiry dates. **High only** suppresses new review-level records, including all alerts from the experimental Mizar adapter.
+## Notifications and connection
 
-## Delivery and limits
+The notification centre tracks newly observed incident IDs in the current tab and deduplicates them. The tab retains up to 100 unread notifications. Existing incidents remain available in the incident list. A ten-second poll reconciles missed WebSocket updates, with reconnect backoff. A disconnected dashboard displays a stale-data warning. Browser desktop alerts are optional and contain no transcript or recording. Closed or suspended tabs can miss notifications. ClassGuard is not an emergency dispatch system.
 
-A signed-in tab opens a same-origin WebSocket, reloads notes on refresh events and retries with a delay of 1–15 seconds after disconnects. A ten-second poll and window focus also reconcile with the server. The feed replaces its snapshot so deleted and expired records disappear. Sign-out removes the workspace. Failed sign-out leaves a retry screen. The browser stores no credentials or incident records in local storage.
+## Existing database upgrade
 
-**Enable desktop alerts** requests browser permission where available. A hidden tab can show a generic notice without a name, transcript or recording. The in-app banner points to the newest inserted note since the previous snapshot. Concurrent arrivals remain in the list. Initial sign-in does not notify for existing records. There is no background push service. Closed or suspended tabs, browser permission limits and network outages can delay or prevent alerts. Never rely on this prototype as the sole emergency channel.
+Stop the verification service and back up the database and separately managed evidence key according to your local policy. Run the migration as the database owner before starting the new service.
 
-## Browser test
+```sh
+psql "$OWNER_DSN" -v ON_ERROR_STOP=1 -f deploy/dashboard-migration.sql
+# Set CG_DSN to the owner connection and CG_KEY to the existing key path.
+python -m deploy.backfill_categories
+```
 
-After installing the server and test dependencies, build the dashboard and run the following commands from the project root on a machine that can run a temporary PostgreSQL cluster as an unprivileged user.
+The migration adds review attribution, revisions and category metadata. The backfill decrypts existing details locally and writes only category names to the metadata column. Category, device, time and review metadata are searchable in PostgreSQL. Audio and transcript details remain encrypted. Historical records with no category remain uncategorised. Use the restricted service account for normal operation after migration. Fresh installations use the current schema and grants.
+
+## Browser validation and screenshots
+
+The isolated fixture creates synthetic UI records and generated tones in a temporary PostgreSQL database. It does not run inference. Install the test dependencies and Playwright Chromium, build the dashboard, then run
 
 ```sh
 python -m pip install playwright pgserver
 python -m playwright install chromium
-python -m dashboard.tests.browser_smoke
+python -m tests.dashboard_acceptance --screenshots docs/screenshots --result docs/screenshots/acceptance.json
 ```
 
-Set `CHROMIUM_PATH` to use an installed Chromium instead. The 22 December 2026 run passed with Playwright and headless Chromium from `@sparticuz/chromium` 158.0.1. The test ran real FastAPI, WebSockets and PostgreSQL on loopback using random temporary credentials, synthetic silence and two directly inserted incident records. It exercised teacher and administrator sign-in, initial layout width at 360 × 740 and 1366 × 768, in-app alerts, playback, cross-session review updates, audit entries, retention changes, expiry, deletion and sign-out. It also exercised the original laptop server with SQLite and an injected note. Lint and the production build passed.
-
-These checks exclude microphone capture, MQTT, classification accuracy, OS-level notification delivery, physical phones and LAN certificate setup. After configuring the LAN, repeat the review flow on an actual second device, interrupt and restore the connection, verify stale notes disappear and check notification permissions on that device.
+Set `--chromium /path/to/chromium` to use an installed browser. The screenshots in [screenshots](screenshots/) show synthetic UI fixtures, including the desktop and mobile layouts. The real detection demos are documented in [TESTING.md](../TESTING.md). Physical phone access and certificate trust remain pending.

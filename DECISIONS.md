@@ -29,3 +29,11 @@
 - Frozen Phase 3 challenge shows direct-verifier false negatives and false alarms for quotation, indirect threat and health lesson context; final combined gate recall 7/12, precision 7/10. Retain frozen thresholds/rules for honest held-out evidence. Future linguistic redesign requires new tuning data and then new unseen evaluation, not tuning to this set.
 - Repeatable browser replay: four edge threads p50 10.132 s (two runs), two threads p50 10.571 s (two runs), versus one 14.160 s run under concurrent challenge. ASR dominates, not MQTT or DB. Keep Small and independent re-verification; do not trade evidence quality/privacy for an apparently better deadline. Set four threads for the laptop synthetic demo, retain two on candidate Pi profile pending hardware. This sample is too small to establish reliable tails; target remains unmet.
 - Explicit local model startup validation requires all four pinned directory artifacts. Historical comparators have larger 25-second call and 240-second initial warm-up budgets for reproducibility, not operational suitability. Dashboard continues to display degraded when notes cannot load despite websocket status.
+
+## Dashboard release · 22 December 2026
+
+- Retain FastAPI, PostgreSQL and React. Add bounded server queries and a small metadata migration to avoid downloading the entire evidence set. Category names are now searchable metadata; transcripts and audio remain encrypted. Existing installations require an owner-run backfill.
+- Keep uncertain reviews unresolved. Revision checks prevent two staff sessions from silently overwriting each other. The append-only audit provides review history.
+- Use actual audio playback controls without decorative waveforms. Desktop notifications are opt-in and generic. In-app notifications remain bounded to 100 in the active tab.
+- Preserve the existing detection models. The dashboard work supplies no evidence that a model replacement improves detection. Report synthetic demonstrations separately from classroom accuracy.
+- Recent faults influence operational state for 60 seconds. Historical counters remain visible. Active errors and missing dependencies still degrade the state.

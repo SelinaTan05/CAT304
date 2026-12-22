@@ -44,3 +44,9 @@ $$;
 CREATE OR REPLACE TRIGGER cg_immutable
     BEFORE UPDATE OR DELETE OR TRUNCATE ON cg_audit
     FOR EACH STATEMENT EXECUTE FUNCTION cg_reject_audit_change();
+-- Dashboard metadata is deliberately limited to non-transcript fields.
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'Uncategorised';
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS review_by text;
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS reviewed_at double precision;
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS cg_notes_time ON cg_notes(happened_at DESC,id DESC);

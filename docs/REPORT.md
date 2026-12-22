@@ -265,18 +265,21 @@ classDiagram
 
 ```mermaid
 flowchart TD
-  L[Staff sign-in] --> W[Workspace]
-  W --> F[Recent notes and filters]
-  W --> H[Status and alerts]
-  F --> D[Incident details]
-  D --> R[Audio and review]
-  D --> A[Admin deletion]
-  W --> G[Admin audit log]
-  W --> P[Admin settings]
-  P --> T[Minimum priority]
-  P --> K[Retention days]
-  W --> X[Sign out]
+  L[Staff sign-in] --> W[Staff workspace]
+  W --> O[Overview]
+  W --> I[Incidents]
+  W --> A[Analytics]
+  W --> H[System Health]
+  W --> G[Audit Log · administrator]
+  W --> P[Settings · administrator]
+  I --> D[Evidence and review history]
+  D --> R[Staff review]
+  D --> X[Delete · administrator]
+  O --> I
+  W --> S[Sign out]
 ```
+
+Synthetic interface screenshots are in [screenshots](screenshots/). They demonstrate UI behaviour and do not represent classroom observations.
 
 ## Chapter 5 · Implementation and integration
 
@@ -291,3 +294,7 @@ Use [the test register](../TESTING.md) and [model methods](MODELS.md) alongside 
 ## Rendered figures
 
 [01 Use cases](figures/01-use-cases.svg) · [02 Activity](figures/02-activity.svg) · [03 Sequence](figures/03-sequence.svg) · [04 State](figures/04-state.svg) · [05 Flow](figures/05-flow.svg) · [06 Architecture](figures/06-architecture.svg) · [07 Modules](figures/07-modules.svg) · [08 ERD](figures/08-erd.svg) · [09 Classes](figures/09-classes.svg) · [10 UI](figures/10-ui.svg)
+
+## Dashboard release evidence
+
+The redesigned workspace uses six sections and enforces administrator permissions on the server. PostgreSQL aggregates retained records and paginates incident and audit results. Review revisions prevent conflicting updates, and uncertain decisions remain unresolved. The browser fixture covered five viewport sizes, audio playback, role restrictions, notification deduplication, failed requests, recovery and session expiry. The 90-test regression suite passed. The screenshots show synthetic UI fixtures. The local detection demonstrations are recorded separately in the [test register](../TESTING.md). Physical hardware and classroom validation remain pending.

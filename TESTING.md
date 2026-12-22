@@ -204,3 +204,25 @@ Keep the original WAVs and a JSON manifest outside Git. Each row must declare a 
 ```
 
 Use python -m evaluation.score /private/results.json --manifest /private/list.json --mode rules --split final --threshold .2 after freezing the threshold. The reader rejects duplicated PCM and cross-split groups. Precision is TP/(TP+FP), recall is TP/(TP+FN), and F1 is 2TP/(2TP+FP+FN). Empty denominators are null. Hourly rates count all false alert events over negative exposure. Keep development and final trials separate. Collect continuous negative exposure, staged high-energy positives, real ambient noise, simultaneous voices, different distances and accents, and actual end-to-end latency distributions. No field or multilingual validation has been completed.
+
+# Dashboard release · 22 December 2026
+
+The isolated PostgreSQL browser test uses 125 synthetic UI records and generated tones. It checks totals beyond the old 100-record feed, filtering and pagination, review attribution, five viewport widths, mobile playback, teacher permissions, multiple notifications, failed requests and recovery, and session expiry. Screenshots are in [docs/screenshots](docs/screenshots/). These fixtures do not measure detection accuracy.
+
+```sh
+npm --prefix dashboard run lint
+npm --prefix dashboard run build
+python -m pytest -q
+python -m tests.dashboard_acceptance --screenshots docs/screenshots --result docs/screenshots/acceptance.json
+python -m deploy.demo --check --browser --result /tmp/acoustic.json
+# Provision the local model first and set CLASSGUARD_WHISPER to its directory.
+python -m deploy.demo --check --browser --semantic-model "$CLASSGUARD_WHISPER" --semantic-threads 4 --result /tmp/semantic.json
+```
+
+The demo requires the Linux test dependencies, local broker runtime, synthetic speech generator and Playwright Chromium. The repository's prior [deployment instructions](HARDWARE-HANDOFF.md) describe the installation. Set `CHROMIUM_PATH` for an existing browser.
+
+The real loopback acoustic and semantic demos passed broker restart, authenticated review and deletion. Acoustic candidate creation to browser notification was 386.805 ms with a generated impulse and accelerated input. This excludes onset and is not comparable with speech onset latency. The semantic run measured 12,334.207 ms from generated speech onset to visible browser notification, including 4,928.021 ms of server verification. These runs overlapped other tests and should not be treated as controlled latency benchmarks. Results are in [acoustic](evaluation/dashboard-acoustic.json) and [semantic](evaluation/dashboard-semantic.json). No Pi or classroom performance is inferred.
+
+For sequential repeated measurements use `python -m evaluation.phase3_benchmark --model "$CLASSGUARD_WHISPER" --repeat 3 --browser --output /tmp/latency.json`. For a paced synthetic workload use `python -m deploy.measure_sustained --model "$CLASSGUARD_WHISPER" --seconds 1800 --output /tmp/sustained.json`. Child CPU and peak RSS are Linux process accounting, not total concurrent memory.
+
+The final Python regression run passed 90 tests with one upstream Starlette deprecation warning. Dashboard lint and production build passed. Playwright passed all nine recorded checks at 1440 × 900, 1366 × 768, 768 × 1024, 360 × 740 and 390 × 844. The migration test exercises category and review attribution backfill on isolated PostgreSQL. The browser fixture includes synthetic UI data and does not establish model accuracy.

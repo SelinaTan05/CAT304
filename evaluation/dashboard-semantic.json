@@ -1,0 +1,85 @@
+{
+  "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+  "hardware": "software loopback",
+  "realtime_impulse": false,
+  "runs": [
+    {
+      "fixture": "lesson",
+      "edge": "candidates=0 dropped=0",
+      "process_ms": 12020.15,
+      "edge_metrics": {
+        "gaps": 0,
+        "speech_skipped": 0,
+        "speech_errors": 0,
+        "speech_checked": 1,
+        "offered": 0,
+        "dropped": 0,
+        "frame_samples": 11,
+        "frame_ms": {
+          "p50": 5.500532000041858,
+          "p95": 30.400236499986022,
+          "max": 46.97300499992707
+        }
+      }
+    },
+    {
+      "fixture": "threat",
+      "edge": "candidates=1 dropped=0",
+      "process_ms": 17540.39,
+      "edge_metrics": {
+        "gaps": 0,
+        "speech_skipped": 0,
+        "speech_errors": 0,
+        "speech_checked": 1,
+        "offered": 1,
+        "dropped": 0,
+        "frame_samples": 11,
+        "frame_ms": {
+          "p50": 8.884463999947911,
+          "p95": 31.253028000037375,
+          "max": 32.36485800016453
+        }
+      }
+    }
+  ],
+  "broker_restart_recovered": true,
+  "edge_asr_threads": 4,
+  "speech_onset_to_websocket_ms": 12319.726,
+  "speech_onset_to_browser_ms": 12334.207,
+  "speech_note": {
+    "category": "Possible threat",
+    "level": "high",
+    "timing_ms": {
+      "screen_frame": 3753.251481999996,
+      "edge_queue": 0.10831261670318781,
+      "candidate": 3801.8054962158203,
+      "transport_and_retry": 48.43258857727051,
+      "queue": 0.0591278076171875,
+      "verify": 4928.021430969238,
+      "context": 72.9970932006836
+    },
+    "candidate_end_to_store_seconds": 8.803,
+    "evidence_seconds": 4.5,
+    "timestamps": {
+      "detected_block_at": 1797946798.340647,
+      "capture_end_at": 1797946802.340647,
+      "candidate_created_at": 1797946806.09402,
+      "received_at": 1797946806.1424525,
+      "verify_started_at": 1797946806.1425116,
+      "verified_at": 1797946811.070533,
+      "evidence_received_at": 1797946811.1435313
+    },
+    "store_ms": 10.020388999919305,
+    "stored_at": 1797946811.153556,
+    "refresh_published_at": 1797946811.153603
+  },
+  "health": {
+    "missed": 0,
+    "failed": 0,
+    "queue_depth": 0,
+    "duplicate_paths": 0,
+    "degraded": false
+  },
+  "teacher_review": true,
+  "deleted": true
+}

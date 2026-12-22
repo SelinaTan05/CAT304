@@ -56,7 +56,7 @@ def main():
                     latency_ms={k:percentiles([r[k] for r in rows if k in r]) for k in paths},
                     stage_ms={k:percentiles([r["speech_note"]["timing_ms"][k] for r in rows
                               if "speech_note" in r and k in r["speech_note"]["timing_ms"]])
-                              for k in ("screen_frame", "edge_queue", "transport_and_retry", "queue", "verify", "context")},
+                              for k in ("screen_frame", "edge_queue", "transport_and_retry", "queue", "verify", "server_asr", "context")},
                     store_ms=percentiles([r["speech_note"]["store_ms"] for r in rows if "speech_note" in r]))
                 a.output.write_text(json.dumps(report, indent=2)+"\n")
 

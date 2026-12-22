@@ -1,0 +1,15 @@
+{
+  "scope": "Software-only isolated test environments",
+  "pytest": {"passed": 90, "failed": 0, "warnings": 1},
+  "dashboard_lint": "passed",
+  "dashboard_build": "passed",
+  "browser": {
+    "engine": "Chromium",
+    "viewports": [[1440,900],[1366,768],[768,1024],[360,740],[390,844]],
+    "result": "passed",
+    "details": "docs/screenshots/acceptance.json"
+  },
+  "acoustic_demo": "passed",
+  "semantic_demo": "passed",
+  "physical_hardware": "pending"
+}

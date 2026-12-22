@@ -7,6 +7,7 @@ import queue
 import threading
 import time
 from functools import partial
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import numpy as np
@@ -42,18 +43,23 @@ class Processor:
         self.recent_incidents = []
         self.inbox = queue.Queue(maxsize=12)
         self.last_seen = 0
+        self.last_processed = None
         self.inflight = set()
         self.lock = threading.Lock()
         self.busy_since = None
+        self.last_fault = None
+        self.fault_counts = None
         self.stopped = threading.Event()
         self.status = dict(
             listening=False, broker=False, verifier=mode, checked=0, missed=0, ai=None, error=None,
-            failed=0, filtered=0, duplicate_paths=0, queue_depth=0, degraded=False, edge=None
+            failed=0, filtered=0, duplicate_paths=0, queue_depth=0, degraded=False, edge=None,
+            started_at=time.time(), database="unknown"
         )
 
     def receive(self, h, pcm):
         if h["kind"] == "heartbeat":
             self.last_seen = time.monotonic()
+            self.heartbeat_at = time.time()
             if "profile" in h:
                 self.status["edge"] = {k: v for k, v in h.items() if k not in ("kind", "event", "at")}
             return
@@ -103,7 +109,8 @@ class Processor:
                     raise ValueError("Speech candidate requires a semantic verifier")
                 note = self.verify(moment_from(h, pcm))
                 end = time.time()
-                self.status.update(
+                self.last_processed = end
+                self.status.update(last_processed_at=end,
                     checked=self.status["checked"] + 1,
                     failed=self.status["failed"] + int(bool(note and note.get("degraded"))),
                     error="Candidate ASR failed; acoustic evidence only" if note and note.get("degraded") else None,
@@ -123,6 +130,9 @@ class Processor:
                         queue=(start - received) * 1000,
                         verify=(end - start) * 1000,
                     )
+                    asr_ms = note.pop("asr_ms", None)
+                    if asr_ms is not None:
+                        note["timing_ms"]["server_asr"] = asr_ms
                     note["timestamps"] = dict(
                         detected_block_at=h.get("onset_at"), capture_end_at=at,
                         candidate_created_at=h.get("candidate_created_at"),
@@ -178,12 +188,32 @@ class Processor:
         ready = link.ready.is_set()
         edge = self.status.get("edge") or {}
         overdue = self.busy_since is not None and time.monotonic() - self.busy_since > 8
-        self.status.update(
-            broker=ready, listening=ready and time.monotonic() - self.last_seen < 10 and edge.get("capture_ok", True),
+        fresh = bool(self.last_seen and time.monotonic() - self.last_seen < 10)
+        complete = edge.get("mode") == "complete"
+        listening = ready and fresh and not complete and edge.get("capture_ok", False)
+        counts = tuple(edge.get(k, 0) for k in ("gaps", "dropped", "speech_skipped", "speech_errors")) + (
+            self.status["missed"], self.status["failed"])
+        if counts != self.fault_counts:
+            if any(counts):
+                self.last_fault = time.monotonic()
+            self.fault_counts = counts
+        recent_fault = self.last_fault is not None and time.monotonic() - self.last_fault < 60
+        degraded = bool(not ready or self.status["database"] == "unavailable" or overdue or
+                        (fresh and not complete and edge.get("capture_ok") is False) or
+                        edge.get("speech_overdue") or self.status["error"] or recent_fault or
+                        (edge.get("semantic") and self.status["verifier"] not in ("local", "whisper-rules", "ai", "hybrid")))
+        mode = ("Degraded — Partial Functionality" if degraded else
+                "Unknown — Insufficient Status Information" if self.status["database"] != "connected" else
+                "Demo Mode — Replay Complete" if ready and complete else
+                "Offline — Device Unavailable" if self.last_seen and not fresh else
+                "Unknown — Insufficient Status Information" if not listening else
+                "Demo Mode — Replaying" if edge.get("mode") == "demo" else
+                "Live Mode — Listening" if edge.get("mode") == "live" else
+                "Unknown — Insufficient Status Information")
+        self.status.update(mode=mode, last_heartbeat_at=getattr(self, "heartbeat_at", None),
+            broker=ready, listening=listening,
             queue_depth=self.inbox.qsize(), busy_overdue=overdue,
-            degraded=bool(not ready or overdue or edge.get("capture_ok") is False or edge.get("speech_overdue") or self.status["error"] or self.status["missed"] or self.status["failed"] or
-                          any(edge.get(k, 0) for k in ("gaps", "dropped", "speech_skipped", "speech_errors")) or
-                          (edge.get("semantic") and self.status["verifier"] not in ("local", "whisper-rules", "ai", "hybrid"))),
+            degraded=degraded,
         )
 
     def run(self, link):
@@ -198,6 +228,17 @@ class Processor:
                     self.feed.publish({"type": "status", "status": current})
                 self.stopped.wait(.25)
 
+        def database_health():
+            while not self.stopped.is_set():
+                try:
+                    self.store.settings()
+                    self.status["database"] = "connected"
+                except Exception:
+                    self.status["database"] = "unavailable"
+                self.stopped.wait(5)
+
+        db_health = threading.Thread(target=database_health, daemon=True)
+        db_health.start()
         health = threading.Thread(target=maintain, daemon=True)
         health.start()
         try:
@@ -284,6 +325,11 @@ def main():
                                      startup_timeout=240. if historical else 90.)
         verifier.warm()  # fail startup explicitly instead of advertising healthy
         worker = Processor(store, feed, verifier, args.verifier)
+        worker.status["verifier_model"] = (
+            "faster-whisper · " + Path(os.environ["CLASSGUARD_WHISPER"]).name
+            if args.verifier == "local" else "YAMNet rules" if args.verifier == "acoustic"
+            else "Historical comparison · " + args.verifier
+        )
         app = create_app(store, feed, worker.status, origin)
         link = Link("server", worker.receive)
         thread = threading.Thread(target=worker.run, args=(link,), daemon=True)

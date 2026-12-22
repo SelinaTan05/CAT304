@@ -1,91 +1,74 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 
-export function useFeed(legacy) {
-  const [notes, setNotes] = useState([]);
+export function useFeed() {
   const [online, setOnline] = useState(false);
-  const [loadError, setLoadError] = useState(false);
-  const [level, setLevel] = useState(null);
+  const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState(null);
-  const [heard, setHeard] = useState([]);
-  const [alertId, setAlertId] = useState(null);
-
+  const [version, setVersion] = useState(0);
+  const [alerts, setAlerts] = useState([]);
+  const highWater = useRef(null);
   useEffect(() => {
-    let stopped = false, socket, timer, delay = 1000;
-    let newest = null, busy = false, pending = false;
-    async function load() {
+    let stopped = false, socket, timer, delay = 1000, busy = false, again = false;
+    async function refresh() {
       if (stopped) return;
-      if (busy) {
-        pending = true;
-        return;
-      }
+      if (busy) { again = true; return; }
       busy = true;
       try {
-        const data = await api("notes");
-        if (stopped) return;
-        // Always replace the snapshot so expired and deleted evidence disappears.
-        setNotes(data.notes);
-        setStatus(data.status);
-        setLoadError(false);
-        const max = Math.max(0, ...data.notes.map(note => note.id));
-        if (newest !== null && max > newest) {
-          setAlertId(max);
-          if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-            // Some mobile browsers do not implement the Notification constructor.
-            try {
-              new Notification("ClassGuard", { body: "A new note needs review.", tag: "classguard" });
-            } catch { /* The in-app alert remains available. */ }
+        let more = true;
+        for (let page=0; more && page<5; page++) {
+          const initial = highWater.current === null;
+          const data = await api(initial ? "monitor" : "monitor?after="+highWater.current);
+          if (stopped) return;
+          setStatus(data.status);
+          setFailed(false);
+          const ids = data.ids;
+          if (!initial) {
+          const incoming = [...ids].reverse();
+          if (incoming.length) {
+            setAlerts(old => [...new Set([...incoming, ...old])].slice(0, 100));
+            if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+              try { new Notification("ClassGuard", { body: "New incidents need review.", tag: "classguard" }); } catch { /* unsupported */ }
+            }
           }
+          }
+          highWater.current = Math.max(highWater.current ?? 0, ...ids);
+          more = data.more;
         }
-        newest = Math.max(newest ?? 0, max);
+        if (more) again = true;
+        setVersion(v => v + 1);
       } catch {
-        if (!stopped) {
-          setLoadError(true);
-          setNotes([]);
-          setStatus(null);
-        }
+        if (!stopped) setFailed(true);
       } finally {
         busy = false;
-        if (pending) {
-          pending = false;
-          load();
-        }
+        if (again) { again = false; refresh(); }
       }
     }
     function connect() {
       socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-      socket.onopen = () => { delay = 1000; setOnline(true); load(); };
+      socket.onopen = () => { delay = 1000; setOnline(true); refresh(); };
       socket.onclose = () => {
         if (stopped) return;
         setOnline(false);
-        setLevel(null);
-        load();
         timer = setTimeout(connect, delay);
         delay = Math.min(delay * 2, 15000);
       };
       socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
         if (message.status) setStatus(message.status);
-        if (message.type === "level") setLevel(message);
-        if (message.type === "note" || message.type === "refresh") load();
-        if (legacy && message.type === "heard") setHeard(old => [message, ...old].slice(0, 8));
+        if (message.type === "refresh" || message.type === "note") refresh();
       };
     }
-    connect();
-    load();
-    const poll = setInterval(load, 10000);
-    window.addEventListener("refresh-notes", load);
-    window.addEventListener("focus", load);
+    connect(); refresh();
+    const poll = setInterval(refresh, 10000);
+    window.addEventListener("refresh-notes", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
-      stopped = true;
-      clearTimeout(timer);
-      clearInterval(poll);
-      window.removeEventListener("refresh-notes", load);
-      window.removeEventListener("focus", load);
-      socket.onclose = null;
-      socket.close();
+      stopped = true; clearTimeout(timer); clearInterval(poll);
+      window.removeEventListener("refresh-notes", refresh);
+      window.removeEventListener("focus", refresh);
+      socket.onclose = null; socket.close();
     };
-  }, [legacy]);
-
-  return { notes, online, loadError, level, status, heard, alertId, setAlertId };
+  }, []);
+  return { online, failed, status, version, alerts, dismiss: id => setAlerts(old => old.filter(n => n !== id)) };
 }

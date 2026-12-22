@@ -3,6 +3,8 @@
 import asyncio
 import hashlib
 import hmac
+import io
+import wave
 import json
 import logging
 import os
@@ -20,6 +22,7 @@ import psycopg
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import (
     Depends,
+    Query,
     FastAPI,
     HTTPException,
     Request,
@@ -36,7 +39,7 @@ from .server import DIST
 
 SESSION_SECONDS = 8 * 3600
 USERNAME = r"^[A-Za-z0-9_.-]{1,64}$"
-PUBLIC_FIELDS = "id, event_id, happened_at, device, level, outcome, details"
+PUBLIC_FIELDS = "id, event_id, happened_at, device, level, outcome, details, category, review_by, reviewed_at, revision, extract(epoch FROM expires_at)::double precision AS expires_at"
 
 
 def _derive(password, salt):
@@ -132,6 +135,8 @@ class Store:
     def _public(self, row):
         aad = row.pop("event_id").encode()
         details = json.loads(self._open(row.pop("details"), b"note:" + aad))
+        if row.get("category") == "Uncategorised" and details.get("category"):
+            row["category"] = details["category"]
         return {**details, **row}
 
     def settings(self):
@@ -168,10 +173,16 @@ class Store:
             if not inserted.rowcount:
                 return None
             aad = event_id.encode()
+            note = dict(note)
+            try:
+                with wave.open(io.BytesIO(wav), "rb") as audio:
+                    note["audio_seconds"] = audio.getnframes() / audio.getframerate()
+            except (wave.Error, EOFError):
+                note["audio_seconds"] = None
             row = db.execute(
                 f"""INSERT INTO cg_notes
-                (event_id,happened_at,expires_at,device,level,details,audio)
-                VALUES (%s,%s,to_timestamp(%s),%s,%s,%s,%s) RETURNING {PUBLIC_FIELDS}""",
+                (event_id,happened_at,expires_at,device,level,details,audio,category)
+                VALUES (%s,%s,to_timestamp(%s),%s,%s,%s,%s,%s) RETURNING {PUBLIC_FIELDS}""",
                 (
                     event_id,
                     happened_at,
@@ -180,6 +191,7 @@ class Store:
                     note["level"],
                     self._seal(json.dumps(note, allow_nan=False).encode(), b"note:" + aad),
                     self._seal(wav, b"wav:" + aad),
+                    str(note.get("category") or "Uncategorised")[:100],
                 ),
             ).fetchone()
             _audit(db, "system", "verified", row["id"])
@@ -193,6 +205,56 @@ class Store:
                     WHERE expires_at > now() ORDER BY happened_at DESC,id DESC LIMIT 100""")
             ]
 
+    def detail(self, note_id):
+        with self._tx() as db:
+            row = db.execute(f"SELECT {PUBLIC_FIELDS} FROM cg_notes WHERE id=%s AND expires_at > now()", (note_id,)).fetchone()
+            if not row:
+                raise KeyError(note_id)
+            return self._public(row)
+
+    def recent_ids(self):
+        with self._tx() as db:
+            return [r["id"] for r in db.execute("SELECT id FROM cg_notes WHERE expires_at > now() ORDER BY id DESC LIMIT 100")]
+
+    def ids_after(self, after):
+        with self._tx() as db:
+            rows = db.execute("""SELECT id FROM cg_notes WHERE expires_at > now() AND id > %s
+                ORDER BY id ASC LIMIT 101""", (after,)).fetchall()
+            return [r["id"] for r in rows[:100]], len(rows) > 100
+
+    def search(self, *, q="", category="", level="", outcome="", start=0., end=1e12, sort="newest", limit=25, offset=0):
+        # Search only explicitly indexed metadata. Transcripts remain encrypted.
+        order = {"newest": "happened_at DESC,id DESC", "oldest": "happened_at ASC,id ASC",
+                 "priority": "CASE WHEN outcome IS NULL OR outcome='unsure' THEN 0 ELSE 1 END,CASE WHEN level='high' THEN 0 ELSE 1 END,happened_at DESC,id DESC"}[sort]
+        where = """expires_at > now() AND happened_at >= %s AND happened_at < %s
+            AND (%s='' OR strpos(lower(category || ' ' || device || ' ' || id::text),lower(%s))>0)
+            AND (%s='' OR category=%s) AND (%s='' OR level=%s)
+            AND (%s='' OR coalesce(outcome,'pending')=%s
+                OR (%s='unresolved' AND (outcome IS NULL OR outcome='unsure'))
+                OR (%s='reviewed' AND outcome IN ('real','harmless')))"""
+        args = (start,end,q,q,category,category,level,level,outcome,outcome,outcome,outcome)
+        with self._tx() as db:
+            total = db.execute("SELECT count(*) AS n FROM cg_notes WHERE " + where,args).fetchone()["n"]
+            rows = db.execute(f"SELECT {PUBLIC_FIELDS} FROM cg_notes WHERE {where} ORDER BY {order} LIMIT %s OFFSET %s",
+                              (*args,limit,offset)).fetchall()
+            return dict(notes=[self._public(r) for r in rows], total=total)
+
+    def analytics(self, start, end):
+        with self._tx() as db:
+            rows = db.execute("""SELECT category,level,coalesce(outcome,'pending') AS outcome,
+                floor(happened_at/86400)*86400 AS day,count(*) AS n FROM cg_notes
+                WHERE expires_at > now() AND happened_at >= %s AND happened_at < %s
+                GROUP BY 1,2,3,4 ORDER BY 4""",(start,end)).fetchall()
+            return {"start":start,"end":end,"groups":rows}
+
+    def history(self, note_id):
+        with self._tx() as db:
+            if not db.execute("SELECT 1 FROM cg_notes WHERE id=%s AND expires_at > now()", (note_id,)).fetchone():
+                raise KeyError(note_id)
+            return db.execute("""SELECT extract(epoch FROM at)::double precision AS at, username,action
+                FROM cg_audit WHERE note_id=%s AND action LIKE 'reviewed as %%'
+                ORDER BY id DESC LIMIT 50""", (note_id,)).fetchall()
+
     def audio(self, note_id, actor):
         with self._tx() as db:
             row = db.execute(
@@ -203,14 +265,17 @@ class Store:
             _audit(db, actor, "played", note_id)
             return self._open(row["audio"], b"wav:" + row["event_id"].encode())
 
-    def review(self, note_id, outcome, actor):
+    def review(self, note_id, outcome, actor, revision=None):
         with self._tx() as db:
             row = db.execute(
-                f"""UPDATE cg_notes SET outcome=%s WHERE id=%s
-                              AND expires_at > now() RETURNING {PUBLIC_FIELDS}""",
-                (outcome, note_id),
+                f"""UPDATE cg_notes SET outcome=%s, review_by=%s,
+                              reviewed_at=extract(epoch FROM clock_timestamp()), revision=revision+1 WHERE id=%s
+                              AND (%s::integer IS NULL OR revision=%s) AND expires_at > now() RETURNING {PUBLIC_FIELDS}""",
+                (outcome, actor, note_id, revision, revision),
             ).fetchone()
             if not row:
+                if revision is not None and db.execute("SELECT 1 FROM cg_notes WHERE id=%s AND expires_at > now()", (note_id,)).fetchone():
+                    raise ValueError("Review changed")
                 raise KeyError(note_id)
             _audit(db, actor, "reviewed as " + outcome, note_id)
             return self._public(row)
@@ -235,6 +300,18 @@ class Store:
     def purge(self):
         with self._tx() as db:
             return self._purge(db)
+
+    def audit_page(self, q="", actor="", action="", start=0., end=1e12, limit=50, offset=0, note_id=None):
+        where = """extract(epoch FROM at) >= %s AND extract(epoch FROM at) < %s
+            AND (%s='' OR strpos(lower(username || ' ' || action),lower(%s))>0)
+            AND (%s='' OR username=%s) AND (%s='' OR action=%s)
+            AND (%s::bigint IS NULL OR note_id=%s)"""
+        args=(start,end,q,q,actor,actor,action,action,note_id,note_id)
+        with self._tx() as db:
+            total=db.execute("SELECT count(*) AS n FROM cg_audit WHERE "+where,args).fetchone()["n"]
+            rows=db.execute("""SELECT extract(epoch FROM at)::double precision AS at, username,action,note_id
+                FROM cg_audit WHERE """+where+" ORDER BY id DESC LIMIT %s OFFSET %s",(*args,limit,offset)).fetchall()
+            return dict(entries=rows,total=total)
 
     def audit(self):
         with self._tx() as db:
@@ -433,9 +510,42 @@ def create_app(store, feed, status, origin, dist=DIST):
         refresh()
         return store.settings()
 
+    @app.get("/api/monitor")
+    def monitor(after: int | None = Query(None, ge=0), actor=Depends(user)):
+        ids, more = (store.recent_ids(), False) if after is None else store.ids_after(after)
+        return {"ids": ids, "more": more, "status": dict(status)}
+
+    @app.get("/api/analytics")
+    def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0), actor=Depends(user)):
+        if end <= start:
+            raise HTTPException(422, "Invalid date range")
+        return store.analytics(start, end)
+
+    @app.get("/api/incidents")
+    def incidents(q: str = Query("", max_length=100), category: str = Query("", max_length=100),
+                  level: Literal["", "review", "high"] = "", outcome: Literal["", "pending", "real", "harmless", "unsure", "unresolved", "reviewed"] = "",
+                  start: float = Query(0, ge=0), end: float = Query(1e12, gt=0),
+                  sort: Literal["newest", "oldest", "priority"] = "newest",
+                  limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0), actor=Depends(user)):
+        if end <= start:
+            raise HTTPException(422, "Invalid date range")
+        return store.search(q=q, category=category, level=level, outcome=outcome, start=start, end=end,
+                            sort=sort, limit=limit, offset=offset)
+
     @app.get("/api/audit")
-    def audit(actor=Depends(admin)):
-        return {"entries": store.audit()}
+    def audit(q: str = Query("", max_length=100), actor_name: str = Query("", max_length=64),
+              action: str = Query("", max_length=100), start: float = Query(0, ge=0),
+              end: float = Query(1e12, gt=0), limit: int = Query(50, ge=1, le=100),
+              offset: int = Query(0, ge=0), actor=Depends(admin)):
+        return store.audit_page(q=q, actor=actor_name, action=action, start=start, end=end, limit=limit, offset=offset)
+
+    @app.get("/api/notes/{note_id}")
+    def detail(note_id: int, actor=Depends(user)):
+        return found(store.detail, note_id)
+
+    @app.get("/api/notes/{note_id}/history")
+    def history(note_id: int, actor=Depends(user)):
+        return {"entries": found(store.history, note_id)}
 
     @app.get("/api/notes")
     def notes(actor=Depends(user)):
@@ -452,8 +562,12 @@ def create_app(store, feed, status, origin, dist=DIST):
         return Response(found(store.audio, note_id, actor["username"]), media_type="audio/wav")
 
     @app.put("/api/notes/{note_id}/review/{outcome}")
-    def review(note_id: int, outcome: Literal["real", "harmless", "unsure"], actor=Depends(user)):
-        record = found(store.review, note_id, outcome, actor["username"])
+    def review(note_id: int, outcome: Literal["real", "harmless", "unsure"],
+               revision: int | None = Query(None, ge=0), actor=Depends(user)):
+        try:
+            record = found(store.review, note_id, outcome, actor["username"], revision)
+        except ValueError:
+            raise HTTPException(409, "Another staff member updated this review") from None
         refresh()
         return record
 

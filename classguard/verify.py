@@ -2,6 +2,7 @@
 
 import os
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -182,9 +183,12 @@ def make_verifier(mode, *, transcriber=None, model=None):
 
         def local(moment):
             note = acoustic_note(moment)
+            asr_ms = None
             if transcriber is not None and moment.speech >= .5:
                 try:
+                    started = time.perf_counter()
                     text = transcriber.transcribe(moment.audio)
+                    asr_ms = (time.perf_counter() - started) * 1000
                 except Exception:
                     if note is None:
                         raise
@@ -193,8 +197,8 @@ def make_verifier(mode, *, transcriber=None, model=None):
                     return _result(moment, note)
                 speech, _ = notes.assess(text, {}, moment.loudness_dbfs, [], None)
                 if speech and (not note or notes.LEVELS.index(speech["level"]) >= notes.LEVELS.index(note["level"])):
-                    return _result(moment, speech, text)
-            return _result(moment, note)
+                    return _result(moment, dict(speech, asr_ms=asr_ms), text)
+            return _result(moment, dict(note, asr_ms=asr_ms) if note else None)
 
         return local
     if mode == "whisper-rules":

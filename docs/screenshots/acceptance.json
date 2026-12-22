@@ -1,0 +1,20 @@
+{
+  "scope": "isolated synthetic database and browser fixture",
+  "checks": [
+    "aggregate beyond 100",
+    "pagination and severity",
+    "review attribution",
+    "five viewport widths",
+    "mobile detail and audio playback",
+    "teacher RBAC",
+    "multiple notifications",
+    "network failure and recovery",
+    "session expiry"
+  ],
+  "requested_seconds": 0,
+  "elapsed_seconds": 0.0011335040001085872,
+  "cycles": 0,
+  "failures": 0,
+  "max_query_ms": 0,
+  "peak_rss_kib": 132668
+}
